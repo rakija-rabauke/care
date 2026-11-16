@@ -1,0 +1,108 @@
+# CARE
+
+Web application with an Angular frontend, a Spring Boot REST backend and a PostgreSQL + PostGIS database.
+
+## What is CARE?
+
+C.A.R.E. is a web-based platform that connects family caretakers of people with dementia directly with helpful volunteers from the immediate local area.
+Caring for people with dementia presents the immediate family with immense day-to-day challenges. C.A.R.E. creates a local network of helpers to provide occasional relief for caretakers and re-enables those affected to participate in social life.
+
+## Project structure most important
+
+```
+care/backend/                                           Spring Boot app (Gradle)
+care/backend/src/main/resources/application.yml         Spring configuration
+care/backend/src/main/resources/db/migration/           Flyway SQL migrations
+care/frontend/                                          Angular app
+care/frontend/proxy.conf.json                           forwards /api to the backend in dev
+care/docker-compose.yml                                 local PostgreSQL + PostGIS
+```
+
+## Required
+
+- **JDK 21**
+- **Node.js** (current LTS) and npm
+- **Docker** with Docker Compose
+- I use **IntelliJ**, so I'm not sure if there are no problems with other IDEs
+
+## Start
+
+```bash
+git clone https://github.com/xMuffin/care.git care
+cd care/frontend
+npm ci
+```
+
+## Run locally
+
+### Database + backend
+
+Backend has Docker Compose support, which starts the backend automatically starts the database from `docker-compose.yml`.
+
+```bash
+cd backend
+./gradlew bootRun
+```
+
+Or in IntelliJ, run `BackendApplication`.
+
+The backend runs on http://localhost:8080 (with test http://localhost:8080/api/test).
+
+
+### Frontend
+
+```bash
+cd frontend
+npm start
+```
+
+Open http://localhost:4200.
+
+Dev server forwards every request starting with `/api` to `localhost:8080` (no cors config needed)
+
+### Local database access
+
+| Setting         | Value |
+|-----------------|---|
+| Host + Port     | `localhost:5432` |
+| Database        | `care` |
+| User / Password | `care` / `secret` |
+
+## Testing
+
+### Backend
+
+```bash
+cd backend
+./gradlew test
+```
+
+With Testcontainers, so no database running needed, but Docker **MUST BE** running.
+
+### Frontend
+
+```bash
+cd frontend
+npm test
+```
+
+## Flyway
+
+- Migrations in `backend/src/main/resources/db/migration/`.
+- Naming: `V<number>__<description>.sql` (**two** underscores)
+- Migrations run automatically on backend startup.
+
+**Important for migrations:**
+
+1. Just don't, leave it to me if possible. If not possible:
+2. **Never edit a migration that has already been committed or run.**
+3. Use the next free version number. 
+4. When you add or change a JPA entity, write the matching migration in the same commit.
+
+If your local database broken, reset it with `docker compose down -v` and restart the backend.
+
+## Config and secrets
+
+- Backend config: `backend/src/main/resources/application.yml`.
+- Right now all passwords are dev only.
+- If anyone commits any actual secret later on, I **WILL** hurt you
