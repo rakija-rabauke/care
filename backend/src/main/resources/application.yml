@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: backend
+  datasource:
+    url: jdbc:postgresql://localhost:5432/care
+    username: care
+    password: secret
+  jpa:
+    hibernate.ddl-auto: validate
+  flyway:
+    enabled: true
+  docker:
+    compose:
+      file: ../docker-compose.yml
