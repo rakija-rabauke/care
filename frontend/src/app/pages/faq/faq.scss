@@ -1,0 +1,114 @@
+@use '../../../styles/tokens' as *;
+
+.faq {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-areas: 'head' 'topics' 'results';
+  @include desktop {
+    grid-template-columns: 18.75rem 1fr;
+    grid-template-areas: 'topics head' 'topics results';
+    column-gap: var(--space-12);
+    align-items: start;
+  }
+}
+.faq__head {
+  grid-area: head;
+}
+.faq__results {
+  grid-area: results;
+}
+.faq__topics {
+  grid-area: topics;
+  @include desktop {
+    position: sticky;
+    top: var(--space-6);
+  }
+}
+.faq__topics-title {
+  font-size: var(--fs-h3);
+  margin-bottom: var(--space-3);
+}
+@include desktop {
+  .faq__topic-list {
+    flex-direction: column;
+    .chip {
+      width: 100%;
+      justify-content: flex-start;
+      border-radius: var(--radius-s);
+    }
+  }
+}
+
+.faq__list {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-l);
+  overflow: hidden;
+}
+
+.faq__item + .faq__item {
+  border-top: 1px solid var(--color-border);
+}
+.faq__item[open] {
+  background: var(--color-primary-tint);
+}
+
+.faq__question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 3.5rem;
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+  &::-webkit-details-marker {
+    display: none;
+  }
+  &:focus-visible {
+    outline-offset: -4px;
+  }
+}
+
+.faq__toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.5rem;
+  height: 2.5rem;
+  border: 2px solid var(--color-primary);
+  border-radius: 50%;
+  background: var(--color-card);
+  color: var(--color-primary);
+}
+.faq__item[open] .faq__toggle {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  transform: rotate(180deg);
+}
+
+.faq__answer {
+  max-width: 47.5rem;
+  padding: 0 var(--space-5) var(--space-5);
+}
+
+.faq__more-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  app-icon {
+    color: var(--color-primary-dark);
+  }
+}
+
+.faq__review {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--color-text-muted);
+  app-icon {
+    flex-shrink: 0;
+    color: var(--color-success);
+    margin-top: 0.1rem;
+  }
+}

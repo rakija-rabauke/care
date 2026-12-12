@@ -1,0 +1,84 @@
+<div class="container page">
+  <div class="faq">
+    <div class="faq__head stack">
+      <h1 class="display" tabindex="-1">{{ 'faq.title' | t }}</h1>
+      <p class="text-l text-muted">{{ 'faq.intro' | t }}</p>
+      <p class="faq__review caption">
+        <app-icon name="shield" [size]="20" />
+        <span>
+          <time [attr.datetime]="review.date">{{ 'faq.reviewed' | t: { date: reviewDate() } }}</time><br />
+          {{ 'faq.reviewedBy' | t: { name: review.name, role: review.role[i18n.lang()] } }}
+        </span>
+      </p>
+      <div role="search">
+        <app-text-field
+          fieldId="faq-search"
+          type="search"
+          icon="search"
+          [label]="'faq.search' | t"
+          [hint]="'faq.searchHint' | t"
+          [(value)]="search"
+        />
+      </div>
+    </div>
+
+    <nav class="faq__topics" [attr.aria-label]="'faq.topics' | t">
+      <h2 class="faq__topics-title">{{ 'faq.topics' | t }}</h2>
+      <ul class="chip-group faq__topic-list">
+        <li>
+          <button type="button" class="chip" [attr.aria-pressed]="topic() === null" (click)="topic.set(null)">
+            @if (topic() === null) {
+              <app-icon name="check" [size]="18" />
+            }
+            {{ 'faq.all' | t }}
+          </button>
+        </li>
+        @for (key of topicKeys; track key) {
+          <li>
+            <button type="button" class="chip" [attr.aria-pressed]="topic() === key" (click)="topic.set(key)">
+              @if (topic() === key) {
+                <app-icon name="check" [size]="18" />
+              }
+              {{ topicNames()[key] }}
+            </button>
+          </li>
+        }
+      </ul>
+    </nav>
+
+    <div class="faq__results stack">
+      <p class="text-muted" aria-live="polite">
+        @switch (count()) {
+          @case (0) { {{ 'faq.none' | t }} }
+          @case (1) { {{ 'faq.result1' | t }} }
+          @default { {{ 'faq.results' | t: { count: count() } }} }
+        }
+      </p>
+
+      @for (group of groups(); track group.key) {
+        <section class="stack stack--s" [attr.aria-labelledby]="'group-' + group.key">
+          <h2 [id]="'group-' + group.key">{{ group.title }}</h2>
+          <div class="faq__list">
+            @for (item of group.items; track item.question; let first = $first) {
+              <details class="faq__item" [open]="first">
+                <summary class="faq__question">
+                  <span>{{ item.question }}</span>
+                  <span class="faq__toggle"><app-icon name="chevronDown" [size]="22" /></span>
+                </summary>
+                <p class="faq__answer">{{ item.answer }}</p>
+              </details>
+            }
+          </div>
+        </section>
+      }
+
+      <section class="card card--tint stack stack--s faq__more">
+        <h2 class="faq__more-title"><app-icon name="help" [size]="28" />{{ 'faq.more' | t }}</h2>
+        <p>{{ 'faq.moreText' | t }}</p>
+        <div class="btn-row">
+          <a routerLink="/contact" class="btn btn--primary"><app-icon name="mail" />{{ 'faq.write' | t }}</a>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
