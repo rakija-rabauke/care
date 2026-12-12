@@ -3,5 +3,14 @@ export const toDate = (iso: string): Date => new Date(`${iso}T12:00:00`);
 export const dateLong = (iso: string, locale: string): string =>
   new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(toDate(iso));
 
+export const dateTime = (isoDateTime: string, locale: string): string =>
+  new Intl.DateTimeFormat(locale, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(isoDateTime));
+
 export const weekdayShort = (iso: string, locale: string): string =>
   new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(toDate(iso)).replace('.', '').slice(0, 2);
