@@ -1,0 +1,39 @@
+<div class="container page">
+  <div class="with-sidebar">
+    <form class="card stack" (submit)="submit($event)" novalidate aria-labelledby="login-title">
+      <h1 id="login-title" tabindex="-1">{{ 'page.login' | t }}</h1>
+      <p class="text-muted">{{ 'login.intro' | t }}</p>
+      <app-text-field
+        fieldId="login-email"
+        type="email"
+        autocomplete="email"
+        [label]="'login.email' | t"
+        [hint]="'login.emailHint' | t"
+        [error]="error('email')"
+        [(value)]="email"
+      />
+      <app-text-field
+        fieldId="login-password"
+        [type]="showPassword() ? 'text' : 'password'"
+        autocomplete="current-password"
+        [label]="'login.password' | t"
+        [error]="error('password')"
+        [(value)]="password"
+      />
+      <label class="check">
+        <input type="checkbox" [checked]="showPassword()" (change)="showPassword.set($any($event.target).checked)" />
+        {{ 'login.show' | t }}
+      </label>
+      <button type="submit" class="btn btn--primary btn--block">{{ 'page.login' | t }}</button>
+      <a routerLink="/contact" class="link start-self">{{ 'login.forgot' | t }}</a>
+    </form>
+
+    <aside class="notice stack" [attr.aria-label]="'login.new' | t">
+      <h2>{{ 'login.new' | t }}</h2>
+      <p class="meta"><app-icon name="users" />{{ 'login.benefit1' | t }}</p>
+      <p class="meta"><app-icon name="heart" />{{ 'login.benefit2' | t }}</p>
+      <p class="meta"><app-icon name="shield" />{{ 'login.benefit3' | t }}</p>
+      <a routerLink="/register" class="btn btn--primary"><app-icon name="plus" />{{ 'login.register' | t }}</a>
+    </aside>
+  </div>
+</div>

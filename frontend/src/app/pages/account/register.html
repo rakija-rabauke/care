@@ -1,0 +1,80 @@
+<div class="container container--narrow page stack">
+  @if (step() === 1) {
+    <a routerLink="/login" class="link start-self"><app-icon name="back" [size]="22" />{{ 'register.backToLogin' | t }}</a>
+  }
+  <app-steps [current]="step()" [label]="stepLabel()" />
+
+  @if (step() === 1) {
+    <h1 id="role-question" tabindex="-1">{{ 'register.q1' | t }}</h1>
+    <p class="text-l text-muted">{{ 'register.q1Hint' | t }}</p>
+    <fieldset aria-labelledby="role-question" [attr.aria-describedby]="error('role') ? 'reg-role-error' : null">
+      <div class="option-list grid">
+        @for (r of roles; track r.value; let first = $first) {
+          <label class="option-card">
+            <span class="option-card__icon"><app-icon [name]="r.icon" [size]="28" /></span>
+            <span class="option-card__text">
+              <span class="option-card__title">{{ 'register.role.' + r.value | t }}</span>
+              <span class="caption text-muted">{{ 'register.role.' + r.value + '.hint' | t }}</span>
+            </span>
+            <input type="radio" name="role" [id]="first ? 'reg-role' : null" [checked]="role() === r.value" (change)="role.set(r.value)" />
+          </label>
+        }
+      </div>
+      @if (error('role'); as msg) {
+        <p class="field__error" id="reg-role-error"><app-icon name="alert" [size]="22" />{{ msg }}</p>
+      }
+    </fieldset>
+    <div class="actions">
+      <a routerLink="/login" class="btn btn--secondary">{{ 'common.cancel' | t }}</a>
+      <button type="button" class="btn btn--primary" (click)="next()">{{ 'common.next' | t }}</button>
+    </div>
+  }
+
+  @if (step() === 2) {
+    <h1 tabindex="-1">{{ 'register.q2' | t }}</h1>
+    <app-text-field fieldId="reg-name" autocomplete="name" [label]="'register.name' | t" [hint]="'register.nameHint' | t" [error]="error('name')" [(value)]="name" />
+    <app-text-field fieldId="reg-email" type="email" autocomplete="email" [label]="'login.email' | t" [hint]="'login.emailHint' | t" [error]="error('email')" [(value)]="email" />
+    <app-text-field
+      fieldId="reg-password"
+      [type]="showPassword() ? 'text' : 'password'"
+      autocomplete="new-password"
+      [label]="'login.password' | t"
+      [hint]="'register.passwordHint' | t"
+      [error]="error('password')"
+      [(value)]="password"
+    />
+    <label class="check">
+      <input type="checkbox" [checked]="showPassword()" (change)="showPassword.set($any($event.target).checked)" />
+      {{ 'login.show' | t }}
+    </label>
+    <div class="actions">
+      <button type="button" class="btn btn--secondary" (click)="go(1)"><app-icon name="back" />{{ 'common.back' | t }}</button>
+      <button type="button" class="btn btn--primary" (click)="next()">{{ 'register.create' | t }}</button>
+    </div>
+  }
+
+  @if (step() === 3) {
+    <div class="notice notice--success" role="status">
+      <app-icon name="check" [size]="32" />
+      <div class="stack stack--s">
+        <h1 tabindex="-1">{{ 'register.done' | t: { name: name().split(' ')[0] } }}</h1>
+        <p class="text-l">{{ 'register.doneText' | t }}</p>
+      </div>
+    </div>
+    <h2>{{ 'register.nextSteps' | t }}</h2>
+    <ol class="stack stack--s">
+      @if (role() === 'volunteer') {
+        <li>{{ 'register.next.volunteer1' | t }}</li>
+        <li>{{ 'register.next.volunteer2' | t }}</li>
+        <li>{{ 'register.next.volunteer3' | t }}</li>
+      } @else if (role() === 'organisation') {
+        <li>{{ 'register.next.org1' | t }}</li>
+        <li>{{ 'register.next.org2' | t }}</li>
+      } @else {
+        <li>{{ 'register.next.relative1' | t }}</li>
+        <li>{{ 'register.next.relative2' | t }}</li>
+      }
+    </ol>
+    <button type="button" class="btn btn--primary start-self" (click)="finish()">{{ 'register.go' | t }}</button>
+  }
+</div>

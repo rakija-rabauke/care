@@ -1,4 +1,5 @@
 // Generated based on Figma Mock-Up
+import { ACCOUNT_DE, ACCOUNT_EN } from './texts/account';
 import { LEGAL_DE, LEGAL_EN } from './texts/legal';
 
 // All UI texts in plain language. German is the main language, English the optional extension.
@@ -6,6 +7,7 @@ import { LEGAL_DE, LEGAL_EN } from './texts/legal';
 
 export const DE = {
   ...LEGAL_DE,
+  ...ACCOUNT_DE,
   'app.name': 'C.A.R.E.',
   'app.skip': 'Zum Inhalt springen',
   'logo.home': 'zur Startseite',
@@ -87,6 +89,7 @@ export type TranslationKey = keyof typeof DE;
 /** The type makes the compiler report every text that is missing in English. */
 export const EN: Record<TranslationKey, string> = {
   ...LEGAL_EN,
+  ...ACCOUNT_EN,
   'app.name': 'C.A.R.E.',
   'app.skip': 'Skip to content',
   'logo.home': 'go to the home page',
