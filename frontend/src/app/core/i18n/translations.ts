@@ -1,8 +1,11 @@
 // Generated based on Figma Mock-Up
+import { LEGAL_DE, LEGAL_EN } from './texts/legal';
+
 // All UI texts in plain language. German is the main language, English the optional extension.
 // Always add new texts in BOTH languages.
 
 export const DE = {
+  ...LEGAL_DE,
   'app.name': 'C.A.R.E.',
   'app.skip': 'Zum Inhalt springen',
   'logo.home': 'zur Startseite',
@@ -24,6 +27,10 @@ export const DE = {
   'footer.privacy': 'Datenschutz',
   'footer.accessibility': 'Barrierefreiheit',
   'footer.copy': '© 2026 C.A.R.E. · gemeinnützige Nachbarschaftshilfe',
+  'page.contact': 'Kontakt',
+  'page.imprint': 'Impressum',
+  'page.privacy': 'Datenschutz',
+  'page.accessibility': 'Erklärung zur Barrierefreiheit',
 
   'common.toStart': 'Zur Startseite',
 
@@ -64,6 +71,7 @@ export type TranslationKey = keyof typeof DE;
 
 /** The type makes the compiler report every text that is missing in English. */
 export const EN: Record<TranslationKey, string> = {
+  ...LEGAL_EN,
   'app.name': 'C.A.R.E.',
   'app.skip': 'Skip to content',
   'logo.home': 'go to the home page',
@@ -85,6 +93,10 @@ export const EN: Record<TranslationKey, string> = {
   'footer.privacy': 'Privacy',
   'footer.accessibility': 'Accessibility',
   'footer.copy': '© 2026 C.A.R.E. · non-profit neighbourhood help',
+  'page.contact': 'Contact',
+  'page.imprint': 'Imprint',
+  'page.privacy': 'Privacy',
+  'page.accessibility': 'Accessibility statement',
 
   'common.toStart': 'Go to the home page',
 

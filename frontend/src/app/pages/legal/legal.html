@@ -1,0 +1,64 @@
+<div class="container page">
+  @switch (page()) {
+    @case ('imprint') {
+      <article class="prose">
+        <h1 class="display" tabindex="-1">{{ 'page.imprint' | t }}</h1>
+        <p class="notice"><app-icon name="alert" />{{ 'legal.prototype' | t }}</p>
+        <h2>{{ 'imprint.who' | t }}</h2>
+        <p>{{ 'imprint.whoText' | t }}</p>
+        <p>Johannes Kepler Universität Linz<br />Altenberger Straße 69<br />4040 Linz, Österreich</p>
+        <h2>{{ 'imprint.contact' | t }}</h2>
+        <p>{{ 'imprint.contactText' | t }} <a routerLink="/contact">{{ 'page.contact' | t }}</a></p>
+        <h2>{{ 'imprint.media' | t }}</h2>
+        <p>{{ 'imprint.mediaText' | t }}</p>
+      </article>
+    }
+
+    @case ('privacy') {
+      <article class="prose">
+        <h1 class="display" tabindex="-1">{{ 'page.privacy' | t }}</h1>
+        <p class="notice"><app-icon name="alert" />{{ 'legal.prototype' | t }}</p>
+        <p class="text-l">{{ 'privacy.intro' | t }}</p>
+        <h2>{{ 'privacy.what' | t }}</h2>
+        <ul>
+          <li>{{ 'privacy.what1' | t }}</li>
+          <li>{{ 'privacy.what2' | t }}</li>
+          <li>{{ 'privacy.what3' | t }}</li>
+        </ul>
+        <h2>{{ 'privacy.address' | t }}</h2>
+        <p>{{ 'privacy.addressText' | t }}</p>
+        <h2>{{ 'privacy.health' | t }}</h2>
+        <p>{{ 'privacy.healthText' | t }}</p>
+        <h2>{{ 'privacy.where' | t }}</h2>
+        <p>{{ 'privacy.whereText' | t }}</p>
+        <h2>{{ 'privacy.rights' | t }}</h2>
+        <p>{{ 'privacy.rightsText' | t }} <a routerLink="/contact">{{ 'page.contact' | t }}</a></p>
+      </article>
+    }
+
+    @case ('accessibility') {
+      <article class="prose">
+        <h1 class="display" tabindex="-1">{{ 'page.accessibility' | t }}</h1>
+        <p class="notice"><app-icon name="alert" />{{ 'legal.prototype' | t }}</p>
+        <p class="text-l">{{ 'a11y.intro' | t }}</p>
+        <h2>{{ 'a11y.status' | t }}</h2>
+        <p>{{ 'a11y.statusText' | t }}</p>
+        <h2>{{ 'a11y.done' | t }}</h2>
+        <ul>
+          <li>{{ 'a11y.done1' | t }}</li>
+          <li>{{ 'a11y.done2' | t }}</li>
+          <li>{{ 'a11y.done3' | t }}</li>
+          <li>{{ 'a11y.done4' | t }}</li>
+          <li>{{ 'a11y.done5' | t }}</li>
+        </ul>
+        <h2>{{ 'a11y.limits' | t }}</h2>
+        <ul>
+          <li>{{ 'a11y.limit1' | t }}</li>
+          <li>{{ 'a11y.limit2' | t }}</li>
+        </ul>
+        <h2>{{ 'a11y.feedback' | t }}</h2>
+        <p>{{ 'a11y.feedbackText' | t }} <a routerLink="/contact">{{ 'page.contact' | t }}</a></p>
+      </article>
+    }
+  }
+</div>
