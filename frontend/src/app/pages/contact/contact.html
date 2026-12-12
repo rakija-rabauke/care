@@ -1,0 +1,54 @@
+<div class="container page">
+  <div class="with-sidebar">
+    <div class="stack">
+      <h1 class="display" tabindex="-1">{{ 'page.contact' | t }}</h1>
+      <p class="text-l text-muted">{{ 'contact.intro' | t }}</p>
+      @if (sent()) {
+        <div class="notice" role="status">
+          <app-icon name="check" [size]="28" />
+          <p class="text-l">{{ 'contact.sent' | t }}</p>
+        </div>
+      } @else {
+        <form class="card stack" (submit)="send($event)" novalidate>
+          <div class="field">
+            <label class="field__label" for="contact-topic">{{ 'contact.topic' | t }}</label>
+            <select id="contact-topic" (change)="setTopic($event)">
+              @for (t of topics; track t) {
+                <option [value]="t" [selected]="topic() === t">{{ 'contact.topic.' + t | t }}</option>
+              }
+            </select>
+          </div>
+          <app-text-field fieldId="contact-name" autocomplete="name" [label]="'contact.name' | t" [error]="error('name')" [(value)]="name" />
+          <app-text-field
+            fieldId="contact-email"
+            type="email"
+            autocomplete="email"
+            [label]="'contact.email' | t"
+            [hint]="'contact.emailHint' | t"
+            [error]="error('email')"
+            [(value)]="email"
+          />
+          <div class="field" [class.field--error]="error('message')">
+            <label class="field__label" for="contact-message">{{ 'contact.message' | t }}</label>
+            <textarea
+              id="contact-message"
+              [value]="message()"
+              (input)="message.set($any($event.target).value)"
+              [attr.aria-invalid]="error('message') ? true : null"
+              [attr.aria-describedby]="error('message') ? 'contact-message-error' : null"
+            ></textarea>
+            @if (error('message'); as e) {
+              <p class="field__error" id="contact-message-error"><app-icon name="alert" [size]="22" />{{ e }}</p>
+            }
+          </div>
+          <button type="submit" class="btn btn--primary submit"><app-icon name="mail" />{{ 'contact.send' | t }}</button>
+        </form>
+      }
+    </div>
+    <aside class="notice stack" aria-labelledby="contact-next">
+      <h2 id="contact-next">{{ 'contact.next' | t }}</h2>
+      <p class="meta meta--top"><app-icon name="mail" />{{ 'contact.nextText' | t }}</p>
+      <p class="meta meta--top"><app-icon name="alert" />{{ 'contact.emergency' | t }}</p>
+    </aside>
+  </div>
+</div>
