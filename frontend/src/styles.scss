@@ -212,3 +212,91 @@ a {
   background: var(--color-warning-tint);
   border: 2px solid var(--color-warning);
 }
+
+// ---------- Form fields  ----------
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.field__label {
+  font-weight: 600;
+}
+.field__hint {
+  font-size: var(--fs-caption);
+  color: var(--color-text-muted);
+}
+.field__control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3.5rem;
+  padding-inline: var(--space-4);
+  background: var(--color-card);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-s);
+  &:focus-within {
+    border: 3px solid var(--color-primary-dark);
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    padding-block: var(--space-3);
+    &:focus {
+      outline: none;
+      box-shadow: none;
+    }
+  }
+}
+.field--error .field__control {
+  border: 3px solid var(--color-error);
+}
+.field__error {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--color-error);
+  font-weight: 700;
+  font-size: var(--fs-caption);
+}
+
+// ---------- Chips / Filter (aria-pressed) ----------
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding-inline: var(--space-4);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  &[aria-pressed='true'],
+  &:has(input:checked) {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  &:has(input:focus-visible) {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+  input {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--color-primary-dark);
+  }
+}
