@@ -1,0 +1,62 @@
+<header class="header">
+  <div class="container header__bar">
+    <a routerLink="/" class="header__logo">
+      <app-logo class="only-mobile" />
+      <app-logo class="only-desktop logo--large" [withTagline]="true" />
+      <span class="sr-only"> – {{ 'logo.home' | t }}</span>
+    </a>
+
+    <nav id="main-nav" class="header__nav" [class.is-open]="menuOpen()" [attr.aria-label]="'nav.label' | t">
+      <ul class="header__list">
+        @for (item of items; track item.path) {
+          <li>
+            <a
+              class="header__link"
+              [routerLink]="item.path"
+              routerLinkActive="is-active"
+              ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="{ exact: item.exact }"
+              #rla="routerLinkActive"
+            >
+              <app-icon [name]="item.icon" />
+              <span class="header__link-text">
+                <span>{{ item.key | t }}</span>
+                @if (rla.isActive) {
+                  <span class="header__here only-mobile">{{ 'nav.youAreHere' | t }}</span>
+                }
+              </span>
+              <app-icon name="chevronRight" class="only-mobile header__chevron" />
+            </a>
+          </li>
+        }
+        <li class="only-mobile">
+          <a class="header__link" routerLink="/help" routerLinkActive="is-active" ariaCurrentWhenActive="page">
+            <app-icon name="help" />
+            <span class="header__link-text">{{ 'nav.help' | t }} &amp; FAQ</span>
+            <app-icon name="chevronRight" class="header__chevron" />
+          </a>
+        </li>
+      </ul>
+      <div class="header__menu-lang only-mobile">
+        <app-language-switch />
+      </div>
+    </nav>
+
+    <div class="header__actions">
+      <app-language-switch class="only-desktop" />
+      <a class="header__pill" routerLink="/help" routerLinkActive="is-active" ariaCurrentWhenActive="page">
+        <app-icon name="help" [size]="22" />{{ 'nav.help' | t }}
+      </a>
+      <button
+        #menuButton
+        type="button"
+        class="header__pill header__pill--filled only-mobile"
+        aria-controls="main-nav"
+        [attr.aria-expanded]="menuOpen()"
+        (click)="toggleMenu()"
+      >
+        <app-icon [name]="menuOpen() ? 'close' : 'menu'" [size]="22" />{{ 'nav.menu' | t }}
+      </button>
+    </div>
+  </div>
+</header>

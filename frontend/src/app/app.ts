@@ -1,16 +1,37 @@
-import {Component, inject, signal} from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-import {HttpClient} from '@angular/common/http';
-import {toSignal} from '@angular/core/rxjs-interop';
+import { Component, DOCUMENT, inject } from '@angular/core';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter, skip } from 'rxjs';
+import { TranslatePipe } from './core/i18n/i18n';
+import { Footer } from './layout/footer/footer';
+import { Header } from './layout/header/header';
 
 @Component({
-  imports: [RouterOutlet],
   selector: 'app-root',
-  styleUrl: './app.scss',
+  imports: [RouterOutlet, Header, Footer, TranslatePipe],
   templateUrl: './app.html',
+  styleUrl: './app.scss',
 })
 export class App {
-  protected readonly title = signal('CARE');
-  private readonly http = inject(HttpClient);
-  protected readonly test = toSignal(this.http.get<{ status: string }>('/api/test'));
+  private readonly document = inject(DOCUMENT);
+
+  constructor() {
+    inject(Router)
+      .events.pipe(
+        filter((e) => e instanceof NavigationEnd),
+        skip(1),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => setTimeout(() => this.focusHeading()));
+  }
+
+  protected skipToContent(event: Event): void {
+    event.preventDefault();
+    this.focusHeading();
+  }
+
+  private focusHeading(): void {
+    const heading = this.document.querySelector<HTMLElement>('#content h1');
+    (heading ?? this.document.getElementById('content'))?.focus();
+  }
 }
