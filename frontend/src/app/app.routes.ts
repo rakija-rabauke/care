@@ -6,6 +6,7 @@ export const routes: Routes = [
   { path: 'requests', title: 'requests.title', loadComponent: () => import('./pages/requests/my-requests').then((m) => m.MyRequests) },
   { path: 'login', title: 'page.login', loadComponent: () => import('./pages/account/login').then((m) => m.Login) },
   { path: 'register', title: 'page.register', loadComponent: () => import('./pages/account/register').then((m) => m.Register) },
+  { path: 'requests/new', title: 'start.request', loadComponent: () => import('./pages/requests/new-request').then((m) => m.NewRequest) },
   { path: 'imprint', title: 'page.imprint', data: { page: 'imprint' }, loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal) },
   { path: 'privacy', title: 'page.privacy', data: { page: 'privacy' }, loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal) },
   { path: 'accessibility', title: 'page.accessibility', data: { page: 'accessibility' }, loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal) },

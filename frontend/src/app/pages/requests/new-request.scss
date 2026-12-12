@@ -1,0 +1,30 @@
+.type-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4);
+  border-left: 0.5rem solid var(--type-color);
+  border-radius: var(--radius-l);
+  background: var(--type-tint);
+}
+.type-banner__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 3.25rem;
+  height: 3.25rem;
+  border-radius: 50%;
+  background: var(--type-color);
+  color: #fff;
+}
+.type-banner__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.type-banner__title {
+  color: var(--type-color);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+}

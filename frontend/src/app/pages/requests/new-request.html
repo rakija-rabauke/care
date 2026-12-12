@@ -1,0 +1,187 @@
+<div class="container container--narrow page stack">
+  @if (step() === 1) {
+    <a routerLink="/" class="link"><app-icon name="back" [size]="22" />{{ 'common.toStart' | t }}</a>
+  }
+  <app-steps [current]="step()" [label]="stepLabel()" />
+
+  <!-- Step 1 -->
+  @if (step() === 1) {
+    <h1 id="type-question" tabindex="-1">{{ 'wizard.q1' | t }}</h1>
+    <fieldset aria-labelledby="type-question" [attr.aria-describedby]="error('type') ? 'field-type-error' : null">
+      <p class="text-muted">{{ 'wizard.chooseOne' | t }}</p>
+      <div class="option-list option-list--row">
+        @for (t of types; track t; let first = $first) {
+          <label class="option-card type-{{ t }}">
+            <span class="option-card__icon"><app-icon [name]="typeIcon[t]" [size]="28" /></span>
+            <span class="option-card__text">
+              <span class="option-card__title">{{ 'type.' + t | t }}</span>
+              <span class="caption text-muted">{{ 'type.' + t + '.hint' | t }}</span>
+            </span>
+            <input
+              type="radio"
+              name="type"
+              [id]="first ? 'field-type' : null"
+              [value]="t"
+              [checked]="type() === t"
+              (change)="type.set(t)"
+            />
+          </label>
+        }
+      </div>
+      @if (error('type'); as msg) {
+        <p class="field__error" id="field-type-error"><app-icon name="alert" [size]="22" />{{ msg }}</p>
+      }
+    </fieldset>
+    <div class="actions">
+      <a routerLink="/" class="btn btn--secondary">{{ 'common.cancel' | t }}</a>
+      <button type="button" class="btn btn--primary" (click)="next()">{{ 'wizard.next2' | t }}</button>
+    </div>
+  }
+
+  <!-- Step 2 -->
+  @if (step() === 2 && type(); as t) {
+    <h1 tabindex="-1">{{ 'wizard.q2.' + t | t }}</h1>
+    <div class="type-banner type-{{ t }}">
+      <span class="type-banner__icon" aria-hidden="true"><app-icon [name]="typeIcon[t]" [size]="28" /></span>
+      <p class="type-banner__text">
+        <span class="caption">{{ 'wizard.yourType' | t }}</span>
+        <span class="type-banner__title">{{ 'type.' + t | t }}</span>
+        <span class="caption">{{ 'type.' + t + '.hint' | t }}</span>
+      </p>
+      <button type="button" class="link link-button" (click)="goTo(1)">{{ 'wizard.changeType' | t }}</button>
+    </div>
+
+    <app-text-field
+      fieldId="field-title"
+      [label]="'wizard.what.' + t | t"
+      [hint]="'wizard.whatHint.' + t | t"
+      [error]="error('title')"
+      [(value)]="title"
+    />
+    @if (t === 'escort') {
+      <app-text-field
+        fieldId="field-destination"
+        icon="pin"
+        [label]="'wizard.destination' | t"
+        [hint]="'wizard.destinationHint' | t"
+        [error]="error('destination')"
+        [(value)]="destination"
+      />
+    }
+    <app-text-field
+      fieldId="field-date"
+      type="date"
+      [label]="'wizard.date' | t"
+      [hint]="'wizard.dateHint' | t"
+      [error]="error('date')"
+      [(value)]="date"
+    />
+    <div class="grid">
+      <app-text-field
+        fieldId="field-start"
+        [label]="'wizard.start' | t"
+        [hint]="'wizard.startHint' | t"
+        autocomplete="off"
+        [error]="error('start')"
+        [(value)]="start"
+      />
+      <app-text-field
+        fieldId="field-end"
+        [label]="'wizard.end' | t"
+        [hint]="'wizard.endHint' | t"
+        autocomplete="off"
+        [error]="error('end')"
+        [(value)]="end"
+      />
+    </div>
+    <div class="field">
+      <label class="field__label" for="field-note">{{ 'wizard.note' | t }}</label>
+      <p class="field__hint" id="field-note-hint">{{ 'wizard.noteHint.' + t | t: { person: person()?.name ?? '…' } }}</p>
+      <textarea id="field-note" aria-describedby="field-note-hint" [value]="note()" (input)="note.set($any($event.target).value)"></textarea>
+    </div>
+    @if (person(); as p) {
+      <div class="notice">
+        <app-icon name="pin" />
+        <div class="stack stack--s">
+          <p><strong>{{ (t === 'escort' ? 'wizard.meetingPoint' : 'wizard.place') | t: { person: p.name } }}</strong></p>
+          <p>{{ p.address }} ({{ 'wizard.fromProfile' | t }})</p>
+          <p class="verified"><app-icon name="shield" [size]="20" />{{ 'wizard.addressPrivate' | t }}</p>
+        </div>
+      </div>
+    }
+    <div class="actions">
+      <button type="button" class="btn btn--secondary" (click)="goTo(1)"><app-icon name="back" />{{ 'wizard.back1' | t }}</button>
+      <button type="button" class="btn btn--primary" (click)="next()">{{ 'wizard.next3' | t }}</button>
+    </div>
+  }
+
+  <!-- Step 3 -->
+  @if (step() === 3 && type(); as t) {
+    <h1 tabindex="-1">{{ 'wizard.q3' | t }}</h1>
+    <div class="type-banner type-{{ t }}">
+      <span class="type-banner__icon" aria-hidden="true"><app-icon [name]="typeIcon[t]" [size]="28" /></span>
+      <p class="type-banner__text">
+        <span class="caption">{{ 'wizard.yourType' | t }}</span>
+        <span class="type-banner__title">{{ 'type.' + t | t }}</span>
+        <span class="caption">{{ 'type.' + t + '.hint' | t }}</span>
+      </p>
+      <button type="button" class="link link-button" (click)="goTo(1)">{{ 'wizard.changeType' | t }}</button>
+    </div>
+    <dl class="summary">
+      <div class="summary__row">
+        <dt>{{ 'wizard.sumType' | t }}</dt>
+        <dd>
+          <span class="summary__value">{{ 'type.' + type() | t }}</span>
+          <button type="button" class="link link-button" (click)="goTo(1)">{{ 'common.edit' | t }}<span class="sr-only">: {{ 'wizard.sumType' | t }}</span></button>
+        </dd>
+      </div>
+      <div class="summary__row">
+        <dt>{{ 'wizard.sumWhat' | t }}</dt>
+        <dd>
+          <span class="summary__value">{{ title() }}</span>
+          <button type="button" class="link link-button" (click)="goTo(2)">{{ 'common.edit' | t }}<span class="sr-only">: {{ 'wizard.sumWhat' | t }}</span></button>
+        </dd>
+      </div>
+      <div class="summary__row">
+        <dt>{{ 'wizard.sumFor' | t }}</dt>
+        <dd>
+          <span class="summary__value">{{ person()?.name ?? '' }}</span>
+        </dd>
+      </div>
+      <div class="summary__row">
+        <dt>{{ 'wizard.sumWhen' | t }}</dt>
+        <dd>
+          <span class="summary__value">{{ dateText() }} · {{ 'visit.time' | t: { start: start(), end: end() } }}</span>
+          <button type="button" class="link link-button" (click)="goTo(2)">{{ 'common.edit' | t }}<span class="sr-only">: {{ 'wizard.sumWhen' | t }}</span></button>
+        </dd>
+      </div>
+      <div class="summary__row">
+        <dt>{{ 'wizard.sumWhere' | t }}</dt>
+        <dd>{{ (t === 'escort' ? 'wizard.meetingPoint' : 'wizard.place') | t: { person: person()?.name ?? '' } }}</dd>
+      </div>
+      @if (t === 'escort') {
+        <div class="summary__row">
+          <dt>{{ 'wizard.sumDestination' | t }}</dt>
+          <dd>
+            <span class="summary__value">{{ destination() }}</span>
+            <button type="button" class="link link-button" (click)="goTo(2)">{{ 'common.edit' | t }}<span class="sr-only">: {{ 'wizard.sumDestination' | t }}</span></button>
+          </dd>
+        </div>
+      }
+      @if (note()) {
+        <div class="summary__row">
+          <dt>{{ 'wizard.sumNote' | t }}</dt>
+          <dd>
+            <span class="summary__value">{{ note() }}</span>
+            <button type="button" class="link link-button" (click)="goTo(2)">{{ 'common.edit' | t }}<span class="sr-only">: {{ 'wizard.sumNote' | t }}</span></button>
+          </dd>
+        </div>
+      }
+    </dl>
+    <p class="text-muted">{{ 'wizard.canChange' | t }}</p>
+    <div class="actions">
+      <button type="button" class="btn btn--secondary" (click)="goTo(2)"><app-icon name="back" />{{ 'wizard.back2' | t }}</button>
+      <button type="button" class="btn btn--primary" (click)="submit()"><app-icon name="check" />{{ 'wizard.send' | t }}</button>
+    </div>
+  }
+</div>

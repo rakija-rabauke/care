@@ -191,3 +191,108 @@ input[type='checkbox'] {
 .start-self {
   align-self: flex-start;
 }
+
+// ---------- Type of help ----------
+.type-company {
+  --type-color: #8a2f63;
+  --type-tint: #f7e9f1;
+}
+.type-escort {
+  --type-color: #1d5a96;
+  --type-tint: #e6eff8;
+}
+.type-everyday {
+  --type-color: #4a6418;
+  --type-tint: #eef4e1;
+}
+.tag:is(.type-company, .type-escort, .type-everyday) {
+  background: var(--type-tint);
+  color: var(--type-color);
+}
+.option-card:is(.type-company, .type-escort, .type-everyday) {
+  .option-card__icon {
+    background: var(--type-tint);
+    color: var(--type-color);
+  }
+  &:has(input:checked) {
+    border-color: var(--type-color);
+    background: var(--type-tint);
+    .option-card__icon {
+      background: var(--type-color);
+      color: #fff;
+    }
+  }
+}
+
+// ---------- Summary (check step of forms) ----------
+.summary {
+  margin: 0;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-l);
+  overflow: hidden;
+}
+.summary__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  & + & {
+    border-top: 1px solid var(--color-border);
+  }
+  dt {
+    flex: 0 0 100%;
+    color: var(--color-text-muted);
+    @include tablet {
+      flex-basis: 12rem;
+    }
+  }
+  dd {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+    margin: 0;
+    font-weight: 700;
+  }
+  .summary__value {
+    flex: 1 1 auto;
+  }
+
+  dd .link-button {
+    font-weight: 600;
+  }
+}
+
+// ---------- Multi-line text field ----------
+.field textarea {
+  min-height: 8rem;
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-s);
+  background: var(--color-card);
+  font: inherit;
+  color: inherit;
+  resize: vertical;
+  &:focus {
+    border: 3px solid var(--color-primary-dark);
+    outline: none;
+    box-shadow: none;
+  }
+}
+
+// Button that looks like a text link (e.g. "Change" in summaries)
+.link-button {
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}

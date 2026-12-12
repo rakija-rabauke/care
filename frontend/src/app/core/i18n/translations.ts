@@ -1,6 +1,7 @@
 // Generated based on Figma Mock-Up
 import { ACCOUNT_DE, ACCOUNT_EN } from './texts/account';
 import { LEGAL_DE, LEGAL_EN } from './texts/legal';
+import { REQUEST_FORM_DE, REQUEST_FORM_EN } from './texts/request-form';
 
 // All UI texts in plain language. German is the main language, English the optional extension.
 // Always add new texts in BOTH languages.
@@ -8,6 +9,7 @@ import { LEGAL_DE, LEGAL_EN } from './texts/legal';
 export const DE = {
   ...LEGAL_DE,
   ...ACCOUNT_DE,
+  ...REQUEST_FORM_DE,
   'app.name': 'C.A.R.E.',
   'app.skip': 'Zum Inhalt springen',
   'logo.home': 'zur Startseite',
@@ -98,6 +100,7 @@ export type TranslationKey = keyof typeof DE;
 export const EN: Record<TranslationKey, string> = {
   ...LEGAL_EN,
   ...ACCOUNT_EN,
+  ...REQUEST_FORM_EN,
   'app.name': 'C.A.R.E.',
   'app.skip': 'Skip to content',
   'logo.home': 'go to the home page',
