@@ -1,5 +1,6 @@
 // Global styles for C.A.R.E. – generated based on the Figma file “C.A.R.E. – Mock-Up Prototyp”
 @use 'styles/tokens' as *;
+@use 'styles/components';
 
 // ---------- Basics ----------
 *,
@@ -191,4 +192,23 @@ a {
     flex-direction: row;
     flex-wrap: wrap;
   }
+}
+
+// ---------- Cards ----------
+.card {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-l);
+  padding: var(--space-4);
+  @include desktop {
+    padding: var(--space-6);
+  }
+}
+.card--tint {
+  background: var(--color-primary-tint);
+  border-color: transparent;
+}
+.card--warning {
+  background: var(--color-warning-tint);
+  border: 2px solid var(--color-warning);
 }

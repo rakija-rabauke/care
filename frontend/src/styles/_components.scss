@@ -1,0 +1,81 @@
+// Shared UI patterns
+@use 'tokens' as *;
+
+.list-reset {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// ---------- Page layouts ----------
+// Main content + sidebar (desktop), stacked on mobile
+.with-sidebar {
+  display: grid;
+  gap: var(--space-8);
+  align-items: start;
+  @include desktop {
+    grid-template-columns: 1fr 24rem;
+  }
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-5);
+  @include tablet {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+// ---------- Avatar (photo placeholder with initials) ----------
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  border: 2px solid var(--color-primary);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-dark);
+  font-weight: 700;
+}
+.avatar--l {
+  width: 5rem;
+  height: 5rem;
+  font-size: var(--fs-h2);
+}
+
+// ---------- Small info lines (icon + text) ----------
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.meta--top {
+  align-items: flex-start;
+  app-icon {
+    flex-shrink: 0;
+    margin-top: 0.15rem;
+  }
+}
+
+// ---------- Notices ----------
+.notice {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-l);
+  background: var(--color-primary-tint);
+  app-icon {
+    color: var(--color-primary-dark);
+  }
+}
+.notice--warning {
+  background: var(--color-warning-tint);
+  border: 2px solid var(--color-warning);
+  app-icon {
+    color: var(--color-warning);
+  }
+}

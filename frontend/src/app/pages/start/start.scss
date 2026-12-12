@@ -1,0 +1,19 @@
+@use '../../../styles/tokens' as *;
+
+.start__self-start {
+  align-self: flex-start;
+}
+
+.only-desktop-inline {
+  display: none;
+  @include desktop {
+    display: inline-flex;
+  }
+}
+
+.start__side-title {
+  font-size: var(--fs-h3);
+}
+.start__person {
+  gap: var(--space-4);
+}
