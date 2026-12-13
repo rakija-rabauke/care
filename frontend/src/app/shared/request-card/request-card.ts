@@ -16,6 +16,9 @@ import { StatusBadge } from '../status-badge/status-badge';
   template: `
     <article class="card stack stack--s request">
       <div class="request__top">
+        @if (number()) {
+          <span class="request__number" aria-hidden="true">{{ number() }}</span>
+        }
         <span class="tag type-{{ request().type }}"><app-icon [name]="icon()" [size]="18" />{{ 'type.' + request().type | t }}</span>
         @if (request().status === 'urgent') {
           <app-status-badge status="urgent" />
@@ -47,6 +50,16 @@ import { StatusBadge } from '../status-badge/status-badge';
       align-items: center;
       gap: 0.5rem;
     }
+    .request__number {
+      display: grid;
+      place-items: center;
+      width: 2rem;
+      height: 2rem;
+      border-radius: 50%;
+      background: var(--color-primary-dark);
+      color: var(--color-on-primary);
+      font-weight: 700;
+    }
     .request__link {
       color: var(--color-text);
       text-decoration: underline;
@@ -74,10 +87,11 @@ import { StatusBadge } from '../status-badge/status-badge';
 export class RequestCard {
   protected readonly i18n = inject(I18n);
   readonly request = input.required<HelpRequest>();
+  readonly number = input<number | null>(null);
   protected readonly icon = computed(() => HELP_TYPE_ICON[this.request().type]);
   protected readonly when = computed(
     () =>
-      `${dateShort(this.request().date, this.i18n.locale())} · ${this.i18n.t('visit.time', {
+      `${dateShort(this.request().date, this.i18n.locale())} Â· ${this.i18n.t('visit.time', {
         start: this.request().start,
         end: this.request().end,
       })}`,
