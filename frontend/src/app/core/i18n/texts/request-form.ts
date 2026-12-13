@@ -8,6 +8,7 @@ export const REQUEST_FORM_DE = {
   'type.everyday.hint': 'z. B. Einkaufen, kleine Besorgungen',
 
   'wizard.step1': 'Art der Hilfe',
+  'wizard.forHelper': 'Diese Anfrage geht direkt an {name}.',
   'wizard.step2': 'Wann und wo',
   'wizard.step3': 'Prüfen und senden',
   'wizard.q1': 'Welche Hilfe brauchen Sie?',
@@ -72,6 +73,7 @@ export const REQUEST_FORM_EN: Record<keyof typeof REQUEST_FORM_DE, string> = {
   'type.everyday.hint': 'e.g. shopping, small errands',
 
   'wizard.step1': 'Type of help',
+  'wizard.forHelper': 'This request goes directly to {name}.',
   'wizard.step2': 'When and where',
   'wizard.step3': 'Check and send',
   'wizard.q1': 'What kind of help do you need?',

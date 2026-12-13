@@ -1,0 +1,82 @@
+<div class="container page stack">
+  @if (request(); as r) {
+    <a routerLink="/requests" class="link"><app-icon name="back" [size]="22" />{{ 'requests.backToList' | t }}</a>
+
+    <div role="status">
+      @if (sent()) {
+        <div class="notice notice--success">
+          <app-icon name="check" [size]="28" />
+          <div class="stack stack--s">
+            <p class="text-l"><strong>{{ 'detail.sent' | t }}</strong></p>
+            <p>{{ 'detail.sentText' | t }}</p>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="page-head">
+      <span class="tag type-{{ r.type }}">{{ 'type.' + r.type | t }}</span>
+      <h1 class="display" tabindex="-1">{{ r.title }}</h1>
+      <app-status-badge [status]="r.status" />
+      <app-request-dates [request]="r" />
+    </div>
+
+    <div class="with-sidebar">
+      <div class="stack">
+        <dl class="summary">
+          <div class="summary__row"><dt>{{ 'wizard.sumFor' | t }}</dt><dd>{{ r.forPerson }}</dd></div>
+          <div class="summary__row"><dt>{{ 'wizard.sumWhen' | t }}</dt><dd>{{ dateText() }} Â· {{ 'visit.time' | t: { start: r.start, end: r.end } }}</dd></div>
+          <div class="summary__row"><dt>{{ 'wizard.sumWhere' | t }}</dt><dd>{{ r.address }}</dd></div>
+          @if (r.destination) {
+            <div class="summary__row"><dt>{{ 'wizard.sumDestination' | t }}</dt><dd>{{ r.destination }}</dd></div>
+          }
+          @if (r.note) {
+            <div class="summary__row"><dt>{{ 'wizard.sumNote' | t }}</dt><dd>{{ r.note }}</dd></div>
+          }
+        </dl>
+
+        @if (helper(); as h) {
+          <section class="stack stack--s" aria-labelledby="who-comes">
+            <h2 id="who-comes">{{ (r.status === 'done' ? 'detail.whoCame' : 'detail.whoComes') | t }}</h2>
+            <app-helper-card [helper]="h" [locale]="i18n.locale()">
+              <a class="btn btn--secondary" [routerLink]="['/helpers', h.id]"><app-icon name="user" />{{ 'detail.profile' | t }}</a>
+              <a class="btn btn--primary" [routerLink]="['/messages', h.id]"><app-icon name="chat" />{{ 'detail.message' | t }}</a>
+            </app-helper-card>
+          </section>
+        } @else {
+          <section class="stack stack--s" aria-labelledby="suggestions">
+            <h2 id="suggestions">{{ 'detail.suggestions' | t }}</h2>
+            <p class="text-muted">{{ 'detail.suggestionsHint' | t }}</p>
+            <ul class="list-reset grid grid--3">
+              @for (h of suggestions(); track h.id) {
+                <li>
+                  <app-helper-card [helper]="h" [locale]="i18n.locale()">
+                    <a class="btn btn--secondary" [routerLink]="['/helpers', h.id]">{{ 'detail.profile' | t }}<span class="sr-only">: {{ h.name }}</span></a>
+                    @if (r.invited.includes(h.id)) {
+                      <p class="verified" role="status"><app-icon name="check" [size]="20" />{{ 'detail.invited' | t }}</p>
+                    } @else {
+                      <button type="button" class="btn btn--primary" (click)="data.invite(r.id, h.id)">
+                        {{ 'detail.invite' | t }}<span class="sr-only">: {{ h.name }}</span>
+                      </button>
+                    }
+                  </app-helper-card>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+
+      <aside class="stack" [attr.aria-label]="'start.overview' | t">
+        <section class="notice">
+          <app-icon name="shield" />
+          <p>{{ 'detail.privacy' | t }}</p>
+        </section>
+        <a routerLink="/" class="btn btn--secondary"><app-icon name="home" />{{ 'common.toStart' | t }}</a>
+      </aside>
+    </div>
+  } @else {
+    <h1 tabindex="-1">{{ 'page.notFound' | t }}</h1>
+    <a routerLink="/requests" class="link"><app-icon name="back" [size]="22" />{{ 'requests.backToList' | t }}</a>
+  }
+</div>

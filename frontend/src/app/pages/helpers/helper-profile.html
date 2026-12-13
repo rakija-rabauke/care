@@ -1,0 +1,61 @@
+<div class="container page stack">
+  <button type="button" class="link link-button start-self" (click)="back()"><app-icon name="back" [size]="22" />{{ 'common.back' | t }}</button>
+
+  @if (helper(); as h) {
+    <div class="with-sidebar with-sidebar--left">
+      <section class="card stack profile-card" aria-labelledby="name">
+        <span class="avatar avatar--xl" aria-hidden="true">{{ h.initials }}</span>
+        <h1 id="name" class="display" tabindex="-1">{{ h.name }}</h1>
+        <p class="tag verified-tag"><app-icon name="shield" [size]="20" />{{ 'profileHelper.checked' | t }}</p>
+        <p class="meta"><app-icon name="star" [size]="22" />{{ 'common.rating' | t: { rating: h.rating.toLocaleString(i18n.locale()), count: h.reviewCount } }}</p>
+        <p class="meta"><app-icon name="pin" [size]="22" />{{ 'common.distance' | t: { km: h.distanceKm.toLocaleString(i18n.locale()), district: h.district } }}</p>
+        @if (canMessage()) {
+          <a class="btn btn--primary btn--block" [routerLink]="['/messages', h.id]"><app-icon name="chat" />{{ 'detail.message' | t }}</a>
+        }
+        <a class="btn btn--secondary btn--block" routerLink="/requests/new" [queryParams]="{ helper: h.id }">
+          <app-icon name="calendar" />{{ 'profileHelper.request' | t }}
+        </a>
+      </section>
+
+      <div class="stack">
+        <section class="stack stack--s" aria-labelledby="about">
+          <h2 id="about">{{ 'profileHelper.about' | t }}</h2>
+          <p class="text-l">{{ h.about }}</p>
+        </section>
+
+        <section class="stack stack--s" aria-labelledby="helps-with">
+          <h2 id="helps-with">{{ 'profileHelper.helpsWith' | t }}</h2>
+          <ul class="list-reset chip-group">
+            @for (t of h.types; track t) {
+              <li class="tag type-{{ t }}"><app-icon [name]="typeIcon[t]" [size]="20" />{{ 'type.' + t | t }}</li>
+            }
+          </ul>
+        </section>
+
+        <section class="stack stack--s" aria-labelledby="availability">
+          <h2 id="availability">{{ 'profileHelper.available' | t }}</h2>
+          <ul class="list-reset days">
+            @for (d of days; track d) {
+              <li class="day" [class.is-on]="h.availability[d]">
+                <strong>{{ 'day.' + d | t }}</strong>
+                <span class="caption">{{ (h.availability[d] ? 'daypart.' + h.availability[d] : 'profileHelper.notAvailable') | t }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <section class="stack stack--s" aria-labelledby="reviews">
+          <h2 id="reviews">{{ 'profileHelper.reviews' | t }}</h2>
+          @for (r of h.reviews; track r.date) {
+            <article class="card stack stack--s">
+              <p><strong>{{ 'profileHelper.reviewHead' | t: { stars: r.stars, author: r.author, date: reviewDate(r.date) } }}</strong></p>
+              <p>{{ r.text }}</p>
+            </article>
+          }
+        </section>
+      </div>
+    </div>
+  } @else {
+    <h1 tabindex="-1">{{ 'page.notFound' | t }}</h1>
+  }
+</div>

@@ -76,8 +76,24 @@ export class Data {
     return id;
   }
 
+  invite(requestId: number, helperId: string): void {
+    this.updateRequest(requestId, (r) => ({ ...r, invited: [...new Set([...r.invited, helperId])] }));
+  }
+
+  request(id: number): HelpRequest | undefined {
+    return this.requests().find((r) => r.id === id);
+  }
+
+  conversation(id: string): Conversation | undefined {
+    return this.conversations().find((c) => c.id === id);
+  }
+
   helper(id: string | null): Helper | undefined {
     return this.helpers.find((h) => h.id === id);
+  }
+
+  private updateRequest(id: number, change: (r: HelpRequest) => HelpRequest): void {
+    this.requests.update((list) => list.map((r) => (r.id === id ? { ...change(r), updatedAt: nowIso() } : r)));
   }
 }
 

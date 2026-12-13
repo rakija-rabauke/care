@@ -4,6 +4,10 @@
   }
   <app-steps [current]="step()" [label]="stepLabel()" />
 
+  @if (invitedHelper(); as h) {
+    <p class="notice"><app-icon name="user" />{{ 'wizard.forHelper' | t: { name: h.name } }}</p>
+  }
+
   <!-- Step 1 -->
   @if (step() === 1) {
     <h1 id="type-question" tabindex="-1">{{ 'wizard.q1' | t }}</h1>

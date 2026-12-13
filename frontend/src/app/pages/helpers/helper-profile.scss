@@ -1,0 +1,36 @@
+@use '../../../styles/tokens' as *;
+
+.profile-card {
+  align-items: center;
+  text-align: center;
+  @include desktop {
+    position: sticky;
+    top: var(--space-6);
+  }
+}
+.verified-tag {
+  background: var(--color-success-tint);
+  color: var(--color-success);
+  border: 1.5px solid var(--color-success);
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: var(--space-2);
+}
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  background: var(--color-card);
+  color: var(--color-text-muted);
+  text-align: center;
+  &.is-on {
+    border: 2px solid var(--color-primary);
+    background: var(--color-primary-tint);
+    color: var(--color-primary-dark);
+  }
+}

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Data } from '../../core/data';
 import { dateLong, isTime, normalizeTime } from '../../core/format';
@@ -39,6 +39,9 @@ export class NewRequest {
   protected readonly destination = signal('');
 
   protected readonly person = computed(() => this.data.user().caresFor ?? null);
+
+  readonly helper = input<string>();
+  protected readonly invitedHelper = computed(() => this.data.helper(this.helper() ?? null));
 
   protected readonly stepLabel = computed(() =>
     this.i18n.t(this.step() === 1 ? 'wizard.step1' : this.step() === 2 ? 'wizard.step2' : 'wizard.step3'),
@@ -82,7 +85,7 @@ export class NewRequest {
   }
 
   protected submit(): void {
-    this.data.createRequest({
+    const id = this.data.createRequest({
       type: this.type()!,
       title: this.title().trim(),
       date: this.date(),
@@ -92,6 +95,8 @@ export class NewRequest {
       destination: this.type() === 'escort' ? this.destination().trim() : undefined,
       person: this.person()!,
     });
-    this.router.navigate(['/requests']);
+    const helper = this.invitedHelper();
+    if (helper) this.data.invite(id, helper.id);
+    this.router.navigate(['/requests', id], { queryParams: { sent: 1 } });
   }
 }
