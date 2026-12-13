@@ -91,7 +91,7 @@ export class RequestCard {
   protected readonly icon = computed(() => HELP_TYPE_ICON[this.request().type]);
   protected readonly when = computed(
     () =>
-      `${dateShort(this.request().date, this.i18n.locale())} Â· ${this.i18n.t('visit.time', {
+      `${dateShort(this.request().date, this.i18n.locale())} · ${this.i18n.t('visit.time', {
         start: this.request().start,
         end: this.request().end,
       })}`,
