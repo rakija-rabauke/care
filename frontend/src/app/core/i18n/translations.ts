@@ -35,6 +35,7 @@ export const DE = {
   'nav.help': 'Hilfe',
   'nav.menu': 'Menü',
   'nav.youAreHere': 'Sie sind hier',
+  'nav.leaveForm': 'Abbrechen',
 
   'lang.label': 'Sprache / Language',
 
@@ -86,6 +87,15 @@ export const DE = {
   'start.toMessages': 'Zu den Nachrichten',
   'start.emergency': 'Bei Notfällen',
   'start.emergencyText': 'Rettung 144 · Ärztenotdienst 141. Der Leitfaden „Was tun, wenn …“ ist bei jedem Besuch sichtbar.',
+  'start.morning': 'Guten Morgen, {name}',
+  'start.todayIs': 'Heute ist {date}.',
+  'start.todayLabel': 'Heute',
+  'start.comesAt': 'Um {time} Uhr kommt {name}.',
+  'start.together': 'Sie machen zusammen: {what}.',
+  'start.nobodyToday': 'Heute kommt niemand zu Besuch.',
+  'start.laterText': 'Um {time} Uhr: {what}. {name} holt Sie ab.',
+  'start.callFamily': 'Meine Familie anrufen',
+  'start.familyNumber': '{name}: {phone}',
 
   'faq.title': 'Häufige Fragen',
   'faq.intro': 'Hier finden Sie Antworten auf die wichtigsten Fragen zu C.A.R.E.',
@@ -132,6 +142,7 @@ export const EN: Record<TranslationKey, string> = {
   'nav.help': 'Help',
   'nav.menu': 'Menu',
   'nav.youAreHere': 'You are here',
+  'nav.leaveForm': 'Cancel',
 
   'lang.label': 'Sprache / Language',
 
@@ -183,6 +194,15 @@ export const EN: Record<TranslationKey, string> = {
   'start.toMessages': 'Go to messages',
   'start.emergency': 'In an emergency',
   'start.emergencyText': 'Ambulance 144 · Doctor on call 141. The “What to do if …” guide is shown during every visit.',
+  'start.morning': 'Good morning, {name}',
+  'start.todayIs': 'Today is {date}.',
+  'start.todayLabel': 'Today',
+  'start.comesAt': '{name} is coming at {time}.',
+  'start.together': 'You will do this together: {what}.',
+  'start.nobodyToday': 'Nobody is visiting today.',
+  'start.laterText': 'At {time}: {what}. {name} will pick you up.',
+  'start.callFamily': 'Call my family',
+  'start.familyNumber': '{name}: {phone}',
 
   'faq.title': 'Frequently asked questions',
   'faq.intro': 'Here you will find answers to the most important questions about C.A.R.E.',

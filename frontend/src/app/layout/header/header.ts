@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { Data } from '../../core/data';
@@ -30,27 +30,42 @@ export class Header {
 
   protected readonly data = inject(Data);
 
-  /** Volunteers find their requests under /nearby. */
-  protected readonly items = computed<NavItem[]>(() => [
-    { path: '/', key: 'nav.start', icon: 'home', exact: true },
-    {
-      path: this.data.role() === 'volunteer' ? '/nearby' : '/requests',
-      key: 'nav.requests',
-      icon: 'clipboard',
-      exact: false,
-    },
-    { path: '/calendar', key: 'nav.calendar', icon: 'calendar', exact: false },
-    { path: '/messages', key: 'nav.messages', icon: 'chat', exact: false },
-    { path: '/profile', key: 'nav.profile', icon: 'user', exact: false },
-  ]);
+  /** Volunteers find their requests under /nearby; the person with dementia gets no navigation */
+  protected readonly items = computed<NavItem[]>(() => {
+    if (this.data.role() === 'self') return [];
+    return [
+      { path: '/', key: 'nav.start', icon: 'home', exact: true },
+      {
+        path: this.data.role() === 'volunteer' ? '/nearby' : '/requests',
+        key: 'nav.requests',
+        icon: 'clipboard',
+        exact: false,
+      },
+      { path: '/calendar', key: 'nav.calendar', icon: 'calendar', exact: false },
+      { path: '/messages', key: 'nav.messages', icon: 'chat', exact: false },
+      { path: '/profile', key: 'nav.profile', icon: 'user', exact: false },
+    ];
+  });
+
+  /** Where "Cancel" goes, or null when the current page is not a form page (route data `formExit`). */
+  protected readonly formExit = signal<string | null>(null);
 
   constructor() {
-    inject(Router)
-      .events.pipe(
+    // After every navigation: close the menu and check whether we are on a form page
+    const router = inject(Router);
+    router.events
+      .pipe(
         filter((e) => e instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(() => this.menuOpen.set(false));
+      .subscribe(() => {
+        this.menuOpen.set(false);
+        this.formExit.set(this.deepestRoute(router.routerState.snapshot.root).data['formExit'] ?? null);
+      });
+  }
+
+  private deepestRoute(route: ActivatedRouteSnapshot): ActivatedRouteSnapshot {
+    return route.firstChild ? this.deepestRoute(route.firstChild) : route;
   }
 
   protected toggleMenu(): void {

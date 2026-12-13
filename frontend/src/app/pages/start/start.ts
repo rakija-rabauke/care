@@ -26,6 +26,18 @@ export class Start {
   });
   protected readonly nextVisits = computed(() => this.data.upcoming().slice(0, 4));
 
+  // Person with dementia
+  protected readonly todayVisit = computed(() => this.data.upcoming().find((v) => v.date === TODAY));
+  protected readonly laterVisit = computed(() => this.data.upcoming().find((v) => v.date > TODAY));
+
+  protected helperFirstName(id: string | null): string {
+    return this.data.helper(id)?.name.split(' ')[0] ?? '';
+  }
+
+  protected dayName(iso: string): string {
+    return dateLong(iso, this.i18n.locale());
+  }
+
   protected readonly lastMessage = computed(() => {
     const conv = this.data.conversations().find((c) => c.unread > 0) ?? this.data.conversations()[0];
     const msg = conv.messages.filter((m) => !m.fromMe).at(-1);

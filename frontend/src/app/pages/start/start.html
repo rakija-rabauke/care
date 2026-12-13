@@ -1,4 +1,40 @@
-@if (data.role() === 'volunteer') {
+@if (data.role() === 'self') {
+  <!-- Person with dementia -->
+  <div class="container container--narrow page today">
+    <h1 class="today__title" tabindex="-1">{{ 'start.morning' | t: { name: data.user().firstName } }}</h1>
+    <p class="today__text">{{ 'start.todayIs' | t: { date: today() } }}</p>
+
+    @if (todayVisit(); as visit) {
+      <section class="card today__highlight" aria-labelledby="today">
+        <h2 id="today" class="tag today__label"><app-icon name="bell" [size]="22" />{{ 'start.todayLabel' | t }}</h2>
+        <div class="today__who">
+          <span class="avatar avatar--xl" aria-hidden="true">{{ data.helper(visit.helperId)?.initials }}</span>
+          <p class="today__big">{{ 'start.comesAt' | t: { time: visit.start, name: helperFirstName(visit.helperId) } }}</p>
+        </div>
+        <p class="today__text">{{ 'start.together' | t: { what: visit.title } }}</p>
+      </section>
+    } @else {
+      <p class="card today__text">{{ 'start.nobodyToday' | t }}</p>
+    }
+
+    @if (laterVisit(); as visit) {
+      <section class="stack stack--s" aria-labelledby="later">
+        <h2 id="later">{{ dayName(visit.date) }}</h2>
+        <p class="card meta today__text">
+          <app-icon name="calendar" [size]="36" />
+          {{ 'start.laterText' | t: { time: visit.start, what: visit.title, name: helperFirstName(visit.helperId) } }}
+        </p>
+      </section>
+    }
+
+    <div class="today__call">
+      <a class="btn btn--primary today__btn" [href]="'tel:' + data.user().familyPhone">
+        <app-icon name="phone" [size]="28" />{{ 'start.callFamily' | t }}
+      </a>
+      <p class="today__text">{{ 'start.familyNumber' | t: { name: data.user().familyName ?? '', phone: data.user().familyPhone ?? '' } }}</p>
+    </div>
+  </div>
+} @else if (data.role() === 'volunteer') {
   <div class="container page">
     <div class="with-sidebar">
       <div class="stack">
