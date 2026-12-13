@@ -1,0 +1,58 @@
+<div class="container page stack">
+  <div class="with-sidebar">
+    <div class="page-head">
+      <h1 class="display" tabindex="-1">{{ 'nearby.title' | t }}</h1>
+      <p class="text-l text-muted">{{ 'nearby.intro' | t: { name: data.user().firstName } }}</p>
+    </div>
+    <p class="notice">
+      <app-icon name="award" [size]="32" />
+      <span>
+        <strong>{{ 'start.points' | t: { points: data.user().points ?? 0, visits: data.user().visits ?? 0 } }}</strong><br />
+        {{ 'start.thanks' | t }}
+      </span>
+    </p>
+  </div>
+
+  <section class="card stack stack--s" aria-labelledby="filter-title">
+    <h2 id="filter-title" class="meta"><app-icon name="filter" />{{ 'nearby.filter' | t }}</h2>
+    <div class="grid grid--3">
+      <div class="field">
+        <label class="field__label" for="radius">{{ 'nearby.radius' | t }}</label>
+        <select id="radius" (change)="setRadius($event)">
+          @for (km of [1, 2, 5]; track km) {
+            <option [value]="km" [selected]="km === radius()">{{ 'nearby.km' | t: { km: km } }}</option>
+          }
+        </select>
+      </div>
+      <fieldset>
+        <legend class="field__label">{{ 'nearby.type' | t }}</legend>
+        <ul class="chip-group">
+          <li><button type="button" class="chip" [attr.aria-pressed]="type() === null" (click)="type.set(null)">{{ 'nearby.when.all' | t }}</button></li>
+          @for (t of types; track t) {
+            <li><button type="button" class="chip" [attr.aria-pressed]="type() === t" (click)="type.set(t)">{{ 'type.' + t | t }}</button></li>
+          }
+        </ul>
+      </fieldset>
+      <fieldset>
+        <legend class="field__label">{{ 'nearby.when' | t }}</legend>
+        <ul class="chip-group">
+          @for (w of whenOptions; track w) {
+            <li><button type="button" class="chip" [attr.aria-pressed]="when() === w" (click)="when.set(w)">{{ 'nearby.when.' + w | t }}</button></li>
+          }
+        </ul>
+      </fieldset>
+    </div>
+  </section>
+
+  <p class="text-muted" aria-live="polite">
+    {{ results().length === 1 ? ('nearby.result1' | t) : ('nearby.results' | t: { count: results().length }) }}
+  </p>
+
+  <ol class="list-reset stack stack--s">
+    @for (r of results(); track r.id) {
+      <li><app-request-card [request]="r" /></li>
+    } @empty {
+      <li class="card">{{ 'nearby.none' | t }}</li>
+    }
+  </ol>
+</div>

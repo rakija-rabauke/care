@@ -1,57 +1,100 @@
-<div class="container page">
-  <div class="with-sidebar">
-    <div class="stack">
-      <h1 class="display" tabindex="-1">{{ 'start.greeting' | t: { name: data.user().firstName } }}</h1>
-      <p class="text-l text-muted">{{ 'start.today' | t: { date: today(), person: person() } }}</p>
+@if (data.role() === 'volunteer') {
+  <div class="container page">
+    <div class="with-sidebar">
+      <div class="stack">
+        <h1 class="display" tabindex="-1">{{ 'start.greeting' | t: { name: data.user().firstName } }}</h1>
+        <p class="text-l text-muted">{{ 'start.todayVolunteer' | t: { date: today() } }}</p>
+        <div class="btn-row">
+          <a routerLink="/nearby" class="btn btn--primary">
+            <app-icon name="pin" />{{ 'start.nearby' | t: { count: data.openNearby().length } }}
+          </a>
+        </div>
+        <section class="stack stack--s" aria-labelledby="my-visits">
+          <h2 id="my-visits">{{ 'start.myVisits' | t }}</h2>
+          <ul class="list-reset grid">
+            @for (visit of nextVisits(); track visit.id) {
+              <li><app-visit-card [visit]="visit" [link]="['/nearby', visit.id]" /></li>
+            } @empty {
+              <li class="card">{{ 'start.noVisits' | t }}</li>
+            }
+          </ul>
+        </section>
+        <a routerLink="/calendar" class="btn btn--secondary start__self-start">
+          <app-icon name="calendar" />{{ 'start.allDates' | t }}
+        </a>
+      </div>
+      <aside class="stack" [attr.aria-label]="'start.overview' | t">
+        <section class="notice">
+          <app-icon name="award" [size]="32" />
+          <div class="stack stack--s">
+            <h2 class="start__side-title">{{ 'start.points' | t: { points: data.user().points ?? 0, visits: data.user().visits ?? 0 } }}</h2>
+            <p>{{ 'start.thanks' | t }}</p>
+          </div>
+        </section>
+        <section class="card stack stack--s">
+          <h2 class="start__side-title">{{ 'start.training' | t }}</h2>
+          <p class="verified"><app-icon name="shield" [size]="20" />{{ 'start.trainingDone' | t }}</p>
+          <a routerLink="/help" class="link">{{ 'start.tips' | t }}</a>
+        </section>
+      </aside>
+    </div>
+  </div>
+} @else {
+  <div class="container page">
+    <div class="with-sidebar">
+      <div class="stack">
+        <h1 class="display" tabindex="-1">{{ 'start.greeting' | t: { name: data.user().firstName } }}</h1>
+        <p class="text-l text-muted">{{ 'start.today' | t: { date: today(), person: person() } }}</p>
 
-      <div class="btn-row">
-        <a routerLink="/requests/new" class="btn btn--primary"><app-icon name="plus" />{{ 'start.request' | t }}</a>
-        <a routerLink="/requests" class="btn btn--secondary only-desktop-inline">
-          <app-icon name="clipboard" />{{ 'start.myRequests' | t }}
+        <div class="btn-row">
+          <a routerLink="/requests/new" class="btn btn--primary"><app-icon name="plus" />{{ 'start.request' | t }}</a>
+          <a routerLink="/requests" class="btn btn--secondary only-desktop-inline">
+            <app-icon name="clipboard" />{{ 'start.myRequests' | t }}
+          </a>
+        </div>
+
+        <section class="stack stack--s" aria-labelledby="next-visits">
+          <h2 id="next-visits">{{ 'start.next' | t: { person: caresFor()?.name ?? '' } }}</h2>
+          <ul class="list-reset grid">
+            @for (visit of nextVisits(); track visit.id) {
+              <li><app-visit-card [visit]="visit" [link]="['/requests', visit.id]" /></li>
+            }
+          </ul>
+        </section>
+
+        <a routerLink="/calendar" class="btn btn--secondary start__self-start">
+          <app-icon name="calendar" />{{ 'start.allDates' | t }}
         </a>
       </div>
 
-      <section class="stack stack--s" aria-labelledby="next-visits">
-        <h2 id="next-visits">{{ 'start.next' | t: { person: caresFor()?.name ?? '' } }}</h2>
-        <ul class="list-reset grid">
-          @for (visit of nextVisits(); track visit.id) {
-            <li><app-visit-card [visit]="visit" [link]="['/requests', visit.id]" /></li>
-          }
-        </ul>
-      </section>
-
-      <a routerLink="/calendar" class="btn btn--secondary start__self-start">
-        <app-icon name="calendar" />{{ 'start.allDates' | t }}
-      </a>
-    </div>
-
-    <aside class="stack" [attr.aria-label]="'start.overview' | t">
-      <section class="card stack stack--s">
-        <div class="meta start__person">
-          <span class="avatar avatar--l" aria-hidden="true">{{ caresFor()?.name?.charAt(0) }}</span>
-          <div>
-            <h2 class="start__side-title">{{ person() }}</h2>
-            <p class="caption text-muted">{{ data.user().district }}</p>
+      <aside class="stack" [attr.aria-label]="'start.overview' | t">
+        <section class="card stack stack--s">
+          <div class="meta start__person">
+            <span class="avatar avatar--l" aria-hidden="true">{{ caresFor()?.name?.charAt(0) }}</span>
+            <div>
+              <h2 class="start__side-title">{{ person() }}</h2>
+              <p class="caption text-muted">{{ data.user().district }}</p>
+            </div>
           </div>
-        </div>
-        <a routerLink="/profile" class="btn btn--secondary btn--block">
-          <app-icon name="user" />{{ 'start.editPerson' | t: { person: caresFor()?.name ?? '' } }}
-        </a>
-      </section>
+          <a routerLink="/profile" class="btn btn--secondary btn--block">
+            <app-icon name="user" />{{ 'start.editPerson' | t: { person: caresFor()?.name ?? '' } }}
+          </a>
+        </section>
 
-      <section class="card stack stack--s">
-        <h2 class="start__side-title">{{ 'start.newMessage' | t }}</h2>
-        <p class="meta meta--top"><app-icon name="chat" />{{ lastMessage().conv.name }}: „{{ lastMessage().text }}“</p>
-        <a [routerLink]="['/messages', lastMessage().conv.id]" class="link">{{ 'start.toMessages' | t }}</a>
-      </section>
+        <section class="card stack stack--s">
+          <h2 class="start__side-title">{{ 'start.newMessage' | t }}</h2>
+          <p class="meta meta--top"><app-icon name="chat" />{{ lastMessage().conv.name }}: „{{ lastMessage().text }}“</p>
+          <a [routerLink]="['/messages', lastMessage().conv.id]" class="link">{{ 'start.toMessages' | t }}</a>
+        </section>
 
-      <section class="notice notice--warning">
-        <app-icon name="phone" />
-        <div class="stack stack--s">
-          <h2 class="start__side-title">{{ 'start.emergency' | t }}</h2>
-          <p>{{ 'start.emergencyText' | t }}</p>
-        </div>
-      </section>
-    </aside>
+        <section class="notice notice--warning">
+          <app-icon name="phone" />
+          <div class="stack stack--s">
+            <h2 class="start__side-title">{{ 'start.emergency' | t }}</h2>
+            <p>{{ 'start.emergencyText' | t }}</p>
+          </div>
+        </section>
+      </aside>
+    </div>
   </div>
-</div>
+}

@@ -34,7 +34,9 @@ import { StatusBadge } from '../status-badge/status-badge';
         </p>
         <p class="visit__meta">
           <app-icon name="user" [size]="18" />
-          @if (helperName(); as helper) {
+          @if (asVolunteer()) {
+            {{ 'visit.with' | t: { name: visit().forPerson } }}
+          } @else if (helperName(); as helper) {
             {{ 'visit.comes' | t: { name: helper } }}
           } @else {
             {{ 'visit.nobody' | t }}
@@ -102,6 +104,7 @@ export class VisitCard {
   readonly visit = input.required<HelpRequest>();
   readonly link = input<(string | number)[] | null>(null);
 
+  protected readonly asVolunteer = computed(() => this.data.role() === 'volunteer');
   protected readonly helperName = computed(() => this.data.helper(this.visit().helperId)?.name ?? null);
   protected readonly day = computed(() => Number(this.visit().date.slice(8)));
   protected readonly weekday = computed(() => weekdayShort(this.visit().date, this.i18n.locale()));

@@ -12,6 +12,9 @@ export const dateTime = (isoDateTime: string, locale: string): string =>
     minute: '2-digit',
   }).format(new Date(isoDateTime));
 
+export const dateShort = (iso: string, locale: string): string =>
+  new Intl.DateTimeFormat(locale, { weekday: 'short', day: '2-digit', month: '2-digit' }).format(toDate(iso));
+
 export const weekdayShort = (iso: string, locale: string): string =>
   new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(toDate(iso)).replace('.', '').slice(0, 2);
 

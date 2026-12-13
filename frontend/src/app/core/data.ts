@@ -35,7 +35,14 @@ export class Data {
 
   readonly upcoming = computed(() => this.visitsOfUser().filter((r) => r.status !== 'done' && r.date >= TODAY));
 
-  constructor() {
+  /** Requests nearby that still need a volunteer, urgent ones first */
+  readonly openNearby = computed(() =>
+    this.requests()
+      .filter((r) => r.helperId === null && r.status !== 'done' && r.date >= TODAY)
+      .sort((a, b) => Number(b.status === 'urgent') - Number(a.status === 'urgent') || byDate(a, b)),
+  );
+
+  constructor() { 
     effect(() => {
       try {
         localStorage.setItem(ROLE_KEY, this.role());
@@ -78,6 +85,16 @@ export class Data {
 
   invite(requestId: number, helperId: string): void {
     this.updateRequest(requestId, (r) => ({ ...r, invited: [...new Set([...r.invited, helperId])] }));
+  }
+
+  /** The volunteer accepts a request */
+  accept(requestId: number): void {
+    this.updateRequest(requestId, (r) => ({ ...r, helperId: VOLUNTEER_ID, status: 'confirmed' }));
+  }
+
+  /** True if the request was accepted by the logged-in volunteer */
+  isMyVisit(request: HelpRequest): boolean {
+    return request.helperId === VOLUNTEER_ID;
   }
 
   request(id: number): HelpRequest | undefined {

@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
+import { Data } from '../../core/data';
 import { TranslatePipe } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/translations';
 import { Icon, IconName } from '../../shared/icon/icon';
@@ -27,13 +28,21 @@ export class Header {
   protected readonly menuOpen = signal(false);
   private readonly menuButton = viewChild<ElementRef<HTMLButtonElement>>('menuButton');
 
-  protected readonly items: NavItem[] = [
+  private readonly data = inject(Data);
+
+  /** Volunteers find their requests under /nearby. */
+  protected readonly items = computed<NavItem[]>(() => [
     { path: '/', key: 'nav.start', icon: 'home', exact: true },
-    { path: '/requests', key: 'nav.requests', icon: 'clipboard', exact: false },
+    {
+      path: this.data.role() === 'volunteer' ? '/nearby' : '/requests',
+      key: 'nav.requests',
+      icon: 'clipboard',
+      exact: false,
+    },
     { path: '/calendar', key: 'nav.calendar', icon: 'calendar', exact: false },
     { path: '/messages', key: 'nav.messages', icon: 'chat', exact: false },
     { path: '/profile', key: 'nav.profile', icon: 'user', exact: false },
-  ];
+  ]);
 
   constructor() {
     inject(Router)

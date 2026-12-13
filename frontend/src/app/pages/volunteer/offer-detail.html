@@ -1,0 +1,76 @@
+<div class="container page stack">
+  @if (request(); as r) {
+    @if (accepted() && isMine()) {
+      <!-- accepted -->
+      <div class="container--narrow stack">
+        <div class="notice notice--success" role="status">
+          <app-icon name="check" [size]="32" />
+          <div class="stack stack--s">
+            <h1 tabindex="-1">{{ 'offer.thanks' | t }}</h1>
+            <p class="text-l">{{ 'offer.thanksText' | t: { name: r.requester } }}</p>
+          </div>
+        </div>
+        <h2>{{ 'offer.yourVisit' | t }}</h2>
+        <app-visit-card [visit]="r" />
+        <dl class="summary">
+          <div class="summary__row"><dt>{{ 'offer.address' | t }}</dt><dd>{{ r.address }}</dd></div>
+          @if (r.note) {
+            <div class="summary__row"><dt>{{ 'offer.noteFrom' | t: { name: r.requester } }}</dt><dd>{{ r.note }}</dd></div>
+          }
+        </dl>
+        <p class="notice"><app-icon name="award" />{{ 'offer.points' | t }}</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" routerLink="/messages"><app-icon name="chat" />{{ 'offer.message' | t: { name: r.requester } }}</a>
+          <a class="btn btn--secondary" routerLink="/nearby"><app-icon name="clipboard" />{{ 'offer.more' | t }}</a>
+        </div>
+      </div>
+    } @else {
+      <!-- details -->
+      <a routerLink="/nearby" class="link start-self"><app-icon name="back" [size]="22" />{{ 'offer.backToList' | t }}</a>
+      <div class="with-sidebar">
+        <div class="stack">
+          <div class="page-head">
+            <span class="tag type-{{ r.type }}"><app-icon [name]="typeIcon[r.type]" [size]="20" />{{ 'type.' + r.type | t }}</span>
+            <h1 class="display" tabindex="-1">{{ r.title }}</h1>
+            @if (r.status === 'urgent') {
+              <app-status-badge status="urgent" />
+            }
+            <app-request-dates [request]="r" />
+          </div>
+          <dl class="summary">
+            <div class="summary__row"><dt>{{ 'wizard.sumWhen' | t }}</dt><dd>{{ dateText() }} · {{ 'visit.time' | t: { start: r.start, end: r.end } }}</dd></div>
+            <div class="summary__row">
+              <dt>{{ 'wizard.sumWhere' | t }}</dt>
+              <dd>{{ isMine() ? r.address : ('offer.approx' | t: { district: r.district, km: r.distanceKm.toLocaleString(i18n.locale()) }) }}</dd>
+            </div>
+            @if (r.destination) {
+              <div class="summary__row"><dt>{{ 'wizard.sumDestination' | t }}</dt><dd>{{ r.destination }}</dd></div>
+            }
+            <div class="summary__row"><dt>{{ 'offer.withWhom' | t }}</dt><dd>{{ 'offer.withWhomText' | t: { person: r.forPerson, name: r.requester } }}</dd></div>
+          </dl>
+          @if (r.note) {
+            <section class="stack stack--s" aria-labelledby="note">
+              <h2 id="note">{{ 'offer.noteFrom' | t: { name: r.requester } }}</h2>
+              <blockquote class="text-l quote">„{{ r.note }}“</blockquote>
+            </section>
+          }
+          <a routerLink="/help" class="link"><app-icon name="help" [size]="22" />{{ 'start.tips' | t }}</a>
+        </div>
+
+        <aside class="card stack" [attr.aria-label]="'offer.actions' | t">
+          @if (isMine()) {
+            <p class="verified"><app-icon name="check" [size]="20" />{{ 'offer.alreadyMine' | t }}</p>
+          } @else {
+            <h2>{{ 'offer.fits' | t }}</h2>
+            <p class="notice notice--success"><app-icon name="shield" />{{ 'offer.addressLater' | t }}</p>
+            <button type="button" class="btn btn--primary btn--block" (click)="accept()"><app-icon name="check" />{{ 'offer.accept' | t }}</button>
+          }
+          <a class="btn btn--secondary btn--block" routerLink="/messages"><app-icon name="chat" />{{ 'offer.ask' | t: { name: r.requester } }}</a>
+          <p class="caption text-muted">{{ 'offer.cancelInfo' | t }}</p>
+        </aside>
+      </div>
+    }
+  } @else {
+    <h1 tabindex="-1">{{ 'page.notFound' | t }}</h1>
+  }
+</div>
