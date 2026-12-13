@@ -30,9 +30,17 @@ export class Header {
 
   protected readonly data = inject(Data);
 
-  /** Volunteers find their requests under /nearby; the person with dementia gets no navigation */
+  /**
+   * Volunteers find their requests under /nearby.
+   * The person with dementia gets a reduced navigation: only start page and calendar.
+   */
   protected readonly items = computed<NavItem[]>(() => {
-    if (this.data.role() === 'self') return [];
+    if (this.data.role() === 'self') {
+      return [
+        { path: '/', key: 'nav.start', icon: 'home', exact: true },
+        { path: '/calendar', key: 'nav.calendar', icon: 'calendar', exact: false },
+      ];
+    }
     return [
       { path: '/', key: 'nav.start', icon: 'home', exact: true },
       {

@@ -27,6 +27,10 @@
       </section>
     }
 
+    <a routerLink="/calendar" class="btn btn--secondary today__btn today__self-start">
+      <app-icon name="calendar" [size]="28" />{{ 'start.allDates' | t }}
+    </a>
+
     <div class="today__call">
       <a class="btn btn--primary today__btn" [href]="'tel:' + data.user().familyPhone">
         <app-icon name="phone" [size]="28" />{{ 'start.callFamily' | t }}

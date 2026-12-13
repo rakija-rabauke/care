@@ -28,7 +28,10 @@ export class Calendar {
   private readonly i18n = inject(I18n);
   protected readonly today = TODAY;
 
-  protected readonly view = signal<View>(typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'month' : 'list');
+  protected readonly simple = computed(() => this.data.role() === 'self');
+  protected readonly view = signal<View>(
+    this.data.role() !== 'self' && typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'month' : 'list',
+  );
   protected readonly month = signal(new Date(toDate(TODAY).getFullYear(), toDate(TODAY).getMonth(), 1));
 
   protected readonly title = computed(() => monthYear(this.month(), this.i18n.locale()));
@@ -87,7 +90,9 @@ export class Calendar {
     this.month.set(new Date(m.getFullYear(), m.getMonth() + delta, 1));
   }
 
-  protected link(v: HelpRequest): (string | number)[] {
+  /** Detail page of a visit – the person with dementia has none. */
+  protected link(v: HelpRequest): (string | number)[] | null {
+    if (this.simple()) return null;
     return this.data.role() === 'volunteer' ? ['/nearby', v.id] : ['/requests', v.id];
   }
 

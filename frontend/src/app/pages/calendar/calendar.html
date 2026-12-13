@@ -6,14 +6,16 @@
         <p class="text-l text-muted">{{ 'calendar.for' | t: { person: c.name } }}</p>
       }
     </div>
-    <div class="segmented" role="group" [attr.aria-label]="'calendar.view' | t">
-      <button type="button" [attr.aria-pressed]="view() === 'list'" (click)="view.set('list')">
-        @if (view() === 'list') { <app-icon name="check" [size]="20" /> }{{ 'calendar.list' | t }}
-      </button>
-      <button type="button" [attr.aria-pressed]="view() === 'month'" (click)="view.set('month')">
-        @if (view() === 'month') { <app-icon name="check" [size]="20" /> }{{ 'calendar.month' | t }}
-      </button>
-    </div>
+    @if (!simple()) {
+      <div class="segmented" role="group" [attr.aria-label]="'calendar.view' | t">
+        <button type="button" [attr.aria-pressed]="view() === 'list'" (click)="view.set('list')">
+          @if (view() === 'list') { <app-icon name="check" [size]="20" /> }{{ 'calendar.list' | t }}
+        </button>
+        <button type="button" [attr.aria-pressed]="view() === 'month'" (click)="view.set('month')">
+          @if (view() === 'month') { <app-icon name="check" [size]="20" /> }{{ 'calendar.month' | t }}
+        </button>
+      </div>
+    }
   </div>
 
   <div class="cal-nav">
