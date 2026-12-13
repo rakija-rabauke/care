@@ -1,5 +1,6 @@
 // Generated based on Figma Mock-Up
 import { ACCOUNT_DE, ACCOUNT_EN } from './texts/account';
+import { CALENDAR_DE, CALENDAR_EN } from './texts/calendar';
 import { LEGAL_DE, LEGAL_EN } from './texts/legal';
 import { REQUEST_FORM_DE, REQUEST_FORM_EN } from './texts/request-form';
 import { REQUESTS_DE, REQUESTS_EN } from './texts/requests';
@@ -11,6 +12,7 @@ import { VOLUNTEER_DE, VOLUNTEER_EN } from './texts/volunteer';
 export const DE = {
   ...LEGAL_DE,
   ...ACCOUNT_DE,
+  ...CALENDAR_DE,
   ...REQUEST_FORM_DE,
   ...REQUESTS_DE,
   ...VOLUNTEER_DE,
@@ -104,6 +106,7 @@ export type TranslationKey = keyof typeof DE;
 export const EN: Record<TranslationKey, string> = {
   ...LEGAL_EN,
   ...ACCOUNT_EN,
+  ...CALENDAR_EN,
   ...REQUEST_FORM_EN,
   ...REQUESTS_EN,
   ...VOLUNTEER_EN,

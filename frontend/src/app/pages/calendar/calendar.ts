@@ -1,0 +1,105 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Data } from '../../core/data';
+import { dateLong, monthYear, toDate, toIso } from '../../core/format';
+import { I18n, TranslatePipe } from '../../core/i18n/i18n';
+import { HelpRequest, TODAY } from '../../core/mock-data';
+import { Icon } from '../../shared/icon/icon';
+import { VisitCard } from '../../shared/visit-card/visit-card';
+
+type View = 'list' | 'month';
+
+interface Day {
+  iso: string;
+  day: number;
+  inMonth: boolean;
+  visits: HelpRequest[];
+}
+
+@Component({
+  selector: 'app-calendar',
+  imports: [RouterLink, Icon, VisitCard, TranslatePipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './calendar.html',
+  styleUrl: './calendar.scss',
+})
+export class Calendar {
+  protected readonly data = inject(Data);
+  private readonly i18n = inject(I18n);
+  protected readonly today = TODAY;
+
+  protected readonly view = signal<View>(typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'month' : 'list');
+  protected readonly month = signal(new Date(toDate(TODAY).getFullYear(), toDate(TODAY).getMonth(), 1));
+
+  protected readonly title = computed(() => monthYear(this.month(), this.i18n.locale()));
+  protected readonly prevName = computed(() => this.monthName(-1));
+  protected readonly nextName = computed(() => this.monthName(1));
+
+  private readonly visitsInMonth = computed(() => {
+    const m = this.month();
+    const prefix = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`;
+    return this.data.visitsOfUser().filter((v) => v.date.startsWith(prefix));
+  });
+
+  /** List view: one group per day that has visits. */
+  protected readonly days = computed(() => {
+    const groups = new Map<string, HelpRequest[]>();
+    for (const v of this.visitsInMonth()) groups.set(v.date, [...(groups.get(v.date) ?? []), v]);
+    return [...groups.entries()].map(([iso, visits]) => ({ iso, label: dateLong(iso, this.i18n.locale()), visits }));
+  });
+
+  /** Month view: weeks Monday–Sunday. */
+  protected readonly weeks = computed(() => {
+    const m = this.month();
+    const first = new Date(m.getFullYear(), m.getMonth(), 1, 12);
+    const start = new Date(first);
+    start.setDate(1 - ((first.getDay() + 6) % 7));
+    const weeks: Day[][] = [];
+    const cursor = new Date(start);
+    do {
+      const week: Day[] = [];
+      for (let i = 0; i < 7; i++) {
+        const iso = toIso(cursor);
+        week.push({
+          iso,
+          day: cursor.getDate(),
+          inMonth: cursor.getMonth() === m.getMonth(),
+          visits: this.data.visitsOfUser().filter((v) => v.date === iso),
+        });
+        cursor.setDate(cursor.getDate() + 1);
+      }
+      weeks.push(week);
+    } while (cursor.getMonth() === m.getMonth());
+    return weeks;
+  });
+
+  protected readonly weekdays = computed(() => {
+    const monday = toDate('2026-12-14');
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      return new Intl.DateTimeFormat(this.i18n.locale(), { weekday: 'long' }).format(d);
+    });
+  });
+
+  protected changeMonth(delta: number): void {
+    const m = this.month();
+    this.month.set(new Date(m.getFullYear(), m.getMonth() + delta, 1));
+  }
+
+  protected link(v: HelpRequest): (string | number)[] {
+    return this.data.role() === 'volunteer' ? ['/nearby', v.id] : ['/requests', v.id];
+  }
+
+
+  protected dayLabel(iso: string): string {
+    return dateLong(iso, this.i18n.locale());
+  }
+
+  private monthName(delta: number): string {
+    const m = this.month();
+    return new Intl.DateTimeFormat(this.i18n.locale(), { month: 'long' }).format(
+      new Date(m.getFullYear(), m.getMonth() + delta, 1),
+    );
+  }
+}

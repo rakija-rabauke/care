@@ -1,0 +1,86 @@
+<div class="container page stack">
+  <div class="cal-head">
+    <div class="page-head">
+      <h1 class="display" tabindex="-1">{{ 'page.calendar' | t }}</h1>
+      @if (data.user().caresFor; as c) {
+        <p class="text-l text-muted">{{ 'calendar.for' | t: { person: c.name } }}</p>
+      }
+    </div>
+    <div class="segmented" role="group" [attr.aria-label]="'calendar.view' | t">
+      <button type="button" [attr.aria-pressed]="view() === 'list'" (click)="view.set('list')">
+        @if (view() === 'list') { <app-icon name="check" [size]="20" /> }{{ 'calendar.list' | t }}
+      </button>
+      <button type="button" [attr.aria-pressed]="view() === 'month'" (click)="view.set('month')">
+        @if (view() === 'month') { <app-icon name="check" [size]="20" /> }{{ 'calendar.month' | t }}
+      </button>
+    </div>
+  </div>
+
+  <div class="cal-nav">
+    <button type="button" class="btn btn--secondary cal-nav__btn" (click)="changeMonth(-1)">
+      <app-icon name="chevronLeft" /><span class="sr-only">{{ 'calendar.prev' | t }}: </span><span class="cal-nav__name">{{ prevName() }}</span>
+    </button>
+    <h2 class="cal-nav__title" aria-live="polite">{{ title() }}</h2>
+    <button type="button" class="btn btn--secondary cal-nav__btn" (click)="changeMonth(1)">
+      <span class="sr-only">{{ 'calendar.next' | t }}: </span><span class="cal-nav__name">{{ nextName() }}</span><app-icon name="chevronRight" />
+    </button>
+  </div>
+
+  @if (view() === 'list') {
+    @for (d of days(); track d.iso) {
+      <section class="stack stack--s" [attr.aria-labelledby]="'day-' + d.iso">
+        <h3 [id]="'day-' + d.iso">
+          {{ d.label }}
+          @if (d.iso === today) { <span class="tag">{{ 'calendar.today' | t }}</span> }
+        </h3>
+        <ul class="list-reset grid">
+          @for (v of d.visits; track v.id) {
+            <li>
+              <app-visit-card [visit]="v" [link]="link(v)" />
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <p class="card text-muted">{{ 'calendar.empty' | t }}</p>
+    }
+  } @else {
+    <div class="cal-scroll">
+      <table class="cal-table">
+        <caption class="sr-only">{{ title() }}</caption>
+        <thead>
+          <tr>
+            @for (w of weekdays(); track w) {
+              <th scope="col">{{ w }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (week of weeks(); track week[0].iso) {
+            <tr>
+              @for (day of week; track day.iso) {
+                <td [class.is-out]="!day.inMonth" [class.is-today]="day.iso === today" [attr.aria-current]="day.iso === today ? 'date' : null">
+                  <span class="cal-day">
+                    <span aria-hidden="true">{{ day.day }}</span>
+                    <span class="sr-only">{{ dayLabel(day.iso) }}</span>
+                    @if (day.iso === today) { <span class="caption"><strong>{{ 'calendar.today' | t }}</strong></span> }
+                  </span>
+                  @for (v of day.visits; track v.id) {
+                    <a class="cal-event" [class.is-open]="v.helperId === null" [routerLink]="link(v)">
+                      <app-icon [name]="v.helperId === null ? 'clock' : 'check'" [size]="16" />
+                      <span><strong>{{ v.start }}</strong> {{ v.title }}</span>
+                    </a>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <ul class="list-reset legend">
+      <li class="meta"><app-icon name="check" [size]="18" />{{ 'status.confirmed' | t }}</li>
+      <li class="meta"><app-icon name="clock" [size]="18" />{{ 'status.open' | t }}</li>
+    </ul>
+  }
+</div>

@@ -1,7 +1,13 @@
 export const toDate = (iso: string): Date => new Date(`${iso}T12:00:00`);
 
+export const toIso = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
 export const dateLong = (iso: string, locale: string): string =>
   new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(toDate(iso));
+
+export const monthYear = (date: Date, locale: string): string =>
+  new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(date);
 
 export const dateTime = (isoDateTime: string, locale: string): string =>
   new Intl.DateTimeFormat(locale, {
