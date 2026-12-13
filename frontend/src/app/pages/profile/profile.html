@@ -1,0 +1,95 @@
+<div class="container page stack">
+  <h1 class="display" tabindex="-1">{{ 'page.profile' | t }}</h1>
+
+  <div class="grid">
+    <div class="stack">
+      <section class="card stack stack--s" aria-labelledby="my-data">
+        <div class="meta">
+          <span class="avatar avatar--l" aria-hidden="true">{{ data.user().initials }}</span>
+          <div>
+            <h2 id="my-data">{{ data.user().fullName }}</h2>
+            <p class="text-muted">{{ 'profile.role' | t }}: {{ 'role.' + data.role() | t }}</p>
+          </div>
+        </div>
+        <p class="meta"><app-icon name="mail" />{{ data.user().email }}</p>
+        <p class="meta"><app-icon name="phone" />{{ data.user().phone }}</p>
+        <p class="meta"><app-icon name="pin" />{{ data.user().district }}</p>
+        <a routerLink="/contact" class="link"><app-icon name="settings" [size]="22" />{{ 'profile.editData' | t }}</a>
+      </section>
+
+      @if (data.user().caresFor; as p) {
+        <section class="card stack stack--s" aria-labelledby="cares-for">
+          <h2 id="cares-for">{{ 'profile.caresFor' | t }}</h2>
+          <p class="caption text-muted">{{ 'profile.proxy' | t }}</p>
+          <p class="meta">
+            <span class="avatar avatar--l" aria-hidden="true">{{ p.name[0] }}</span>
+            <span>
+              <strong class="text-l">{{ p.name }}</strong><br />
+              <span class="caption text-muted">{{ 'relation.' + p.relation | t }}</span>
+            </span>
+          </p>
+        </section>
+      }
+
+      @if (data.role() === 'volunteer') {
+        <section class="notice" aria-labelledby="points">
+          <app-icon name="award" [size]="32" />
+          <div class="stack stack--s">
+            <h2 id="points">{{ 'start.points' | t: { points: data.user().points ?? 0, visits: data.user().visits ?? 0 } }}</h2>
+            <p class="verified"><app-icon name="shield" [size]="20" />{{ 'start.trainingDone' | t }}</p>
+          </div>
+        </section>
+      }
+
+      <section class="card stack stack--s" aria-labelledby="demo">
+        <h2 id="demo">{{ 'profile.demo' | t }}</h2>
+        <p class="caption text-muted">{{ 'profile.demoHint' | t }}</p>
+        <fieldset>
+          <legend class="sr-only">{{ 'profile.demo' | t }}</legend>
+          <div class="option-list">
+            @for (r of roles; track r) {
+              <label class="check">
+                <input type="radio" name="role" [checked]="data.role() === r" (change)="data.role.set(r)" />
+                {{ 'role.' + r | t }}
+              </label>
+            }
+          </div>
+        </fieldset>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card stack stack--s" aria-labelledby="display">
+        <h2 id="display">{{ 'profile.display' | t }}</h2>
+        <fieldset>
+          <legend>{{ 'profile.fontSize' | t }}</legend>
+          <div class="segmented">
+            @for (s of sizes; track s.value) {
+              <label [style.font-size]="s.px">
+                <input type="radio" class="sr-only" name="font-size" [checked]="settings.fontSize() === s.value" (change)="settings.fontSize.set(s.value)" />
+                {{ s.key | t }}
+              </label>
+            }
+          </div>
+        </fieldset>
+        <app-toggle-switch [label]="'profile.contrast' | t" [checked]="settings.highContrast()" (checkedChange)="settings.highContrast.set($event)" />
+      </section>
+
+      <section class="card stack stack--s" aria-labelledby="notifications">
+        <h2 id="notifications">{{ 'profile.notifications' | t }}</h2>
+        <app-toggle-switch [label]="'profile.emailReminder' | t" [checked]="settings.notifications().emailReminder" (checkedChange)="setNotification('emailReminder', $event)" />
+        <app-toggle-switch [label]="'profile.smsReminder' | t" [checked]="settings.notifications().smsReminder" (checkedChange)="setNotification('smsReminder', $event)" />
+        <app-toggle-switch [label]="'profile.emailMessages' | t" [checked]="settings.notifications().emailMessages" (checkedChange)="setNotification('emailMessages', $event)" />
+      </section>
+
+      <section class="card stack stack--s" aria-labelledby="account">
+        <h2 id="account">{{ 'profile.privacy' | t }}</h2>
+        <button type="button" class="link link-button start-self" (click)="download()"><app-icon name="download" [size]="22" />{{ 'profile.download' | t }}</button>
+        <p role="status" class="verified">{{ downloadStatus() }}</p>
+        <a routerLink="/privacy" class="link">{{ 'footer.privacy' | t }}</a>
+        <a routerLink="/contact" class="link"><app-icon name="trash" [size]="22" />{{ 'profile.delete' | t }}</a>
+        <button type="button" class="btn btn--secondary start-self" (click)="logout()"><app-icon name="logout" />{{ 'profile.logout' | t }}</button>
+      </section>
+    </div>
+  </div>
+</div>

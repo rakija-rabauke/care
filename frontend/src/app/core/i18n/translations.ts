@@ -6,6 +6,7 @@ import { MESSAGES_DE, MESSAGES_EN } from './texts/messages';
 import { REQUEST_FORM_DE, REQUEST_FORM_EN } from './texts/request-form';
 import { REQUESTS_DE, REQUESTS_EN } from './texts/requests';
 import { VOLUNTEER_DE, VOLUNTEER_EN } from './texts/volunteer';
+import { PROFILE_DE, PROFILE_EN } from './texts/profile';
 
 // All UI texts in plain language. German is the main language, English the optional extension.
 // Always add new texts in BOTH languages.
@@ -18,6 +19,7 @@ export const DE = {
   ...REQUEST_FORM_DE,
   ...REQUESTS_DE,
   ...VOLUNTEER_DE,
+  ...PROFILE_DE,
   'app.name': 'C.A.R.E.',
   'app.skip': 'Zum Inhalt springen',
   'logo.home': 'zur Startseite',
@@ -113,6 +115,7 @@ export const EN: Record<TranslationKey, string> = {
   ...REQUEST_FORM_EN,
   ...REQUESTS_EN,
   ...VOLUNTEER_EN,
+  ...PROFILE_EN,
   'app.name': 'C.A.R.E.',
   'app.skip': 'Skip to content',
   'logo.home': 'go to the home page',

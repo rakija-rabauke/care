@@ -3,6 +3,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, skip } from 'rxjs';
 import { TranslatePipe } from './core/i18n/i18n';
+import { Settings } from './core/settings';
 import { Footer } from './layout/footer/footer';
 import { Header } from './layout/header/header';
 
@@ -14,6 +15,7 @@ import { Header } from './layout/header/header';
 })
 export class App {
   private readonly document = inject(DOCUMENT);
+  private readonly settings = inject(Settings);
 
   constructor() {
     inject(Router)
