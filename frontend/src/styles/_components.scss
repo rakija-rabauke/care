@@ -108,6 +108,20 @@
   font-weight: 700;
 }
 
+// Small round counter, e.g. unread messages
+.count-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-dark);
+  color: var(--color-on-primary);
+  font-size: var(--fs-caption);
+  font-weight: 700;
+}
+
 // ---------- Notices ----------
 .notice {
   display: flex;

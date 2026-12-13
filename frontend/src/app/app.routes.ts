@@ -19,6 +19,8 @@ export const routes: Routes = [
   { path: 'nearby/:id', title: 'page.offer', loadComponent: () => import('./pages/volunteer/offer-detail').then((m) => m.OfferDetail) }, 
   { path: 'nearby/:id/accepted', title: 'offer.thanks', data: { accepted: true }, loadComponent: () => import('./pages/volunteer/offer-detail').then((m) => m.OfferDetail) },
   { path: 'calendar', title: 'page.calendar', loadComponent: () => import('./pages/calendar/calendar').then((m) => m.Calendar) },
+  { path: 'messages', title: 'page.messages', loadComponent: () => import('./pages/messages/messages').then((m) => m.Messages) },
+  { path: 'messages/:id', title: 'page.messages', loadComponent: () => import('./pages/messages/messages').then((m) => m.Messages) },
   { path: 'imprint', title: 'page.imprint', data: { page: 'imprint' }, loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal) },
   { path: 'privacy', title: 'page.privacy', data: { page: 'privacy' }, loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal) },
   { path: 'accessibility', title: 'page.accessibility', data: { page: 'accessibility' }, loadComponent: () => import('./pages/legal/legal').then((m) => m.Legal) },

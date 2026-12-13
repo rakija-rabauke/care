@@ -28,7 +28,7 @@ export class Header {
   protected readonly menuOpen = signal(false);
   private readonly menuButton = viewChild<ElementRef<HTMLButtonElement>>('menuButton');
 
-  private readonly data = inject(Data);
+  protected readonly data = inject(Data);
 
   /** Volunteers find their requests under /nearby. */
   protected readonly items = computed<NavItem[]>(() => [

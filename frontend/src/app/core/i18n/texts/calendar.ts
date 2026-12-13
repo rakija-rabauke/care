@@ -1,4 +1,5 @@
 export const CALENDAR_DE = {
+  'page.calendar': 'Kalender',
   'calendar.for': 'Termine für: {person}',
   'calendar.view': 'Ansicht',
   'calendar.list': 'Liste',
@@ -10,6 +11,7 @@ export const CALENDAR_DE = {
 } as const;
 
 export const CALENDAR_EN: Record<keyof typeof CALENDAR_DE, string> = {
+  'page.calendar': 'Calendar',
   'calendar.for': 'Dates for: {person}',
   'calendar.view': 'View',
   'calendar.list': 'List',

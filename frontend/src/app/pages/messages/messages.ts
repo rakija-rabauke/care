@@ -1,0 +1,63 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Data } from '../../core/data';
+import { dateShort } from '../../core/format';
+import { I18n, TranslatePipe } from '../../core/i18n/i18n';
+import { TODAY } from '../../core/mock-data';
+import { Icon } from '../../shared/icon/icon';
+
+@Component({
+  selector: 'app-messages',
+  imports: [RouterLink, Icon, TranslatePipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './messages.html',
+  styleUrl: './messages.scss',
+})
+export class Messages {
+  protected readonly data = inject(Data);
+  protected readonly i18n = inject(I18n);
+
+  /** Route parameter :id of the open conversation */
+  readonly id = input<string>();
+  protected readonly draft = signal('');
+  protected readonly error = signal<string | null>(null);
+  private readonly field = viewChild<ElementRef<HTMLTextAreaElement>>('field');
+
+  protected readonly conversation = computed(() => (this.id() ? this.data.conversation(this.id()!) : undefined));
+  protected readonly request = computed(() => this.data.request(this.conversation()?.requestId ?? -1));
+
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      if (id) this.data.markRead(id);
+    });
+  }
+
+  protected when(iso: string): string {
+    return iso === TODAY ? this.i18n.t('calendar.today') : dateShort(iso, this.i18n.locale());
+  }
+
+  protected send(event: Event): void {
+    event.preventDefault();
+    const text = this.draft().trim();
+    if (!text) {
+      this.error.set(this.i18n.t('messages.empty'));
+      this.field()?.nativeElement.focus();
+      return;
+    }
+    this.error.set(null);
+    this.data.sendMessage(this.id()!, text);
+    this.draft.set('');
+    this.field()?.nativeElement.focus();
+  }
+}

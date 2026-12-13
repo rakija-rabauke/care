@@ -20,7 +20,12 @@
             >
               <app-icon [name]="item.icon" />
               <span class="header__link-text">
-                <span>{{ item.key | t }}</span>
+                <span>
+                  {{ item.key | t }}
+                  @if (item.path === '/messages' && data.unreadMessages()) {
+                    <span class="count-badge">{{ data.unreadMessages() }}<span class="sr-only"> {{ 'nav.unread' | t }}</span></span>
+                  }
+                </span>
                 @if (rla.isActive) {
                   <span class="header__here only-mobile">{{ 'nav.youAreHere' | t }}</span>
                 }

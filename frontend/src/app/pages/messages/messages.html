@@ -1,0 +1,93 @@
+<div class="container page stack">
+  @if (!conversation()) {
+    <h1 class="display" tabindex="-1">{{ 'page.messages' | t }}</h1>
+  } @else {
+    <a routerLink="/messages" class="link start-self only-mobile-flex">
+      <app-icon name="back" [size]="22" />{{ 'messages.all' | t: { count: data.conversations().length } }}
+    </a>
+  }
+
+  <div class="msg-layout" [class.has-open]="!!conversation()">
+    <nav class="msg-list" [attr.aria-label]="'messages.list' | t">
+      @if (conversation()) {
+        <h2 class="sr-only">{{ 'messages.list' | t }}</h2>
+      }
+      <ul class="list-reset">
+        @for (c of data.conversations(); track c.id) {
+          <li>
+            <a
+              class="msg-item"
+              [routerLink]="['/messages', c.id]"
+              [attr.aria-current]="c.id === id() ? 'page' : null"
+              [class.is-active]="c.id === id()"
+            >
+              <span class="avatar" aria-hidden="true">{{ c.initials }}</span>
+              <span class="msg-item__text">
+                <span class="msg-item__top">
+                  <strong>{{ c.name }}</strong>
+                  <span class="caption text-muted">{{ when(c.lastDate) }}</span>
+                </span>
+                <span class="caption msg-item__preview">{{ c.messages.at(-1)?.text }}</span>
+                @if (c.unread) {
+                  <span class="count-badge">{{ 'messages.new' | t: { count: c.unread } }}</span>
+                }
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
+
+    @if (conversation(); as c) {
+      <section class="card msg-thread" aria-labelledby="conversation">
+        <div class="msg-thread__head">
+          <span class="avatar" aria-hidden="true">{{ c.initials }}</span>
+          <div class="stack stack--s msg-thread__who">
+            <h1 id="conversation" tabindex="-1">{{ c.name }}</h1>
+            @if (c.helperId) {
+              <span class="verified"><app-icon name="shield" [size]="20" />{{ 'common.verified' | t }}</span>
+            }
+            @if (request(); as r) {
+              <span class="caption text-muted">{{ 'messages.about' | t: { title: r.title } }}</span>
+            }
+          </div>
+          @if (c.helperId) {
+            <a class="btn btn--secondary" [routerLink]="['/helpers', c.helperId]"><app-icon name="user" />{{ 'detail.profile' | t }}</a>
+          }
+        </div>
+
+        <div role="log" aria-live="polite" [attr.aria-label]="'messages.history' | t">
+          <ol class="list-reset msg-log">
+            @for (m of c.messages; track $index) {
+              <li class="bubble" [class.bubble--me]="m.fromMe">
+                <span class="caption bubble__meta">{{ m.fromMe ? ('messages.you' | t) : m.author }}, {{ m.time }}</span>
+                <span>{{ m.text }}</span>
+              </li>
+            }
+          </ol>
+        </div>
+
+        <form class="msg-form" (submit)="send($event)">
+          <div class="field msg-form__field" [class.field--error]="error()">
+            <label class="field__label" for="message">{{ 'messages.yours' | t }}</label>
+            <textarea
+              #field
+              id="message"
+              rows="3"
+              [value]="draft()"
+              (input)="draft.set($any($event.target).value)"
+              [attr.aria-invalid]="error() ? true : null"
+              [attr.aria-describedby]="error() ? 'message-error' : null"
+            ></textarea>
+            @if (error(); as e) {
+              <p class="field__error" id="message-error"><app-icon name="alert" [size]="22" />{{ e }}</p>
+            }
+          </div>
+          <button type="submit" class="btn btn--primary"><app-icon name="send" />{{ 'messages.send' | t }}</button>
+        </form>
+      </section>
+    } @else {
+      <p class="card text-muted msg-empty">{{ 'messages.choose' | t }}</p>
+    }
+  </div>
+</div>

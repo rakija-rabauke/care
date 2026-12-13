@@ -42,6 +42,8 @@ export class Data {
       .sort((a, b) => Number(b.status === 'urgent') - Number(a.status === 'urgent') || byDate(a, b)),
   );
 
+  readonly unreadMessages = computed(() => this.conversations().reduce((sum, c) => sum + c.unread, 0));
+
   constructor() { 
     effect(() => {
       try {
@@ -103,6 +105,21 @@ export class Data {
 
   conversation(id: string): Conversation | undefined {
     return this.conversations().find((c) => c.id === id);
+  }
+
+  sendMessage(conversationId: string, text: string): void {
+    const time = new Intl.DateTimeFormat('de-AT', { hour: '2-digit', minute: '2-digit' }).format(new Date());
+    this.conversations.update((list) =>
+      list.map((c) =>
+        c.id === conversationId
+          ? { ...c, messages: [...c.messages, { fromMe: true, author: this.user().firstName, time, text }] }
+          : c,
+      ),
+    );
+  }
+
+  markRead(conversationId: string): void {
+    this.conversations.update((list) => list.map((c) => (c.id === conversationId && c.unread ? { ...c, unread: 0 } : c)));
   }
 
   helper(id: string | null): Helper | undefined {

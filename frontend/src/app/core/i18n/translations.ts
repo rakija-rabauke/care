@@ -2,6 +2,7 @@
 import { ACCOUNT_DE, ACCOUNT_EN } from './texts/account';
 import { CALENDAR_DE, CALENDAR_EN } from './texts/calendar';
 import { LEGAL_DE, LEGAL_EN } from './texts/legal';
+import { MESSAGES_DE, MESSAGES_EN } from './texts/messages';
 import { REQUEST_FORM_DE, REQUEST_FORM_EN } from './texts/request-form';
 import { REQUESTS_DE, REQUESTS_EN } from './texts/requests';
 import { VOLUNTEER_DE, VOLUNTEER_EN } from './texts/volunteer';
@@ -11,6 +12,7 @@ import { VOLUNTEER_DE, VOLUNTEER_EN } from './texts/volunteer';
 
 export const DE = {
   ...LEGAL_DE,
+  ...MESSAGES_DE,
   ...ACCOUNT_DE,
   ...CALENDAR_DE,
   ...REQUEST_FORM_DE,
@@ -105,6 +107,7 @@ export type TranslationKey = keyof typeof DE;
 /** The type makes the compiler report every text that is missing in English. */
 export const EN: Record<TranslationKey, string> = {
   ...LEGAL_EN,
+  ...MESSAGES_EN,
   ...ACCOUNT_EN,
   ...CALENDAR_EN,
   ...REQUEST_FORM_EN,
