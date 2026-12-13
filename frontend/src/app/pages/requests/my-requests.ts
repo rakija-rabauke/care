@@ -29,6 +29,9 @@ import { VisitCard } from '../../shared/visit-card/visit-card';
                 <li>
                   <app-visit-card [visit]="r" [link]="['/requests', r.id]">
                     <app-request-dates [request]="r" />
+                    @if (r.status === 'done' && data.canRate(r)) {
+                      <a class="link" [routerLink]="['/rate', r.id]"><app-icon name="star" [size]="20" />{{ 'requests.rate' | t }}</a>
+                    }
                   </app-visit-card>
                 </li>
               }
@@ -47,7 +50,7 @@ import { VisitCard } from '../../shared/visit-card/visit-card';
   `,
 })
 export class MyRequests {
-  private readonly data = inject(Data);
+  protected readonly data = inject(Data);
 
   protected readonly groups = computed(() => {
     const mine = this.data.visitsOfUser();

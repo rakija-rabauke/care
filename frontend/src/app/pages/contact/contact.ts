@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, computed, effect, inject, input, signal } from '@angular/core';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { Icon } from '../../shared/icon/icon';
 import { TextField } from '../../shared/text-field/text-field';
@@ -41,6 +41,7 @@ export class Contact {
   private readonly document = inject(DOCUMENT);
 
   protected readonly topics: Topic[] = ['question', 'problem', 'data', 'other'];
+  readonly topicParam = input<string>(undefined, { alias: 'topic' });
   protected readonly topic = signal<Topic>('question');
   protected readonly name = signal('');
   protected readonly email = signal('');
@@ -55,6 +56,12 @@ export class Contact {
     if (!this.message().trim()) e['message'] = this.i18n.t('contact.errMessage');
     return e;
   });
+
+  constructor() {
+    effect(() => {
+      if (this.topicParam() === 'problem') this.topic.set('problem');
+    });
+  }
 
   protected error(field: string): string | null {
     return this.submitted() ? (this.errors()[field] ?? null) : null;

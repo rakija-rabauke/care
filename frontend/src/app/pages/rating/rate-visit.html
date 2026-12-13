@@ -1,0 +1,92 @@
+<div class="container container--narrow page stack">
+  @if (request(); as r) {
+    @if (sent()) {
+      <div class="notice notice--success" role="status">
+        <app-icon name="check" [size]="32" />
+        <div class="stack stack--s">
+          <h1 tabindex="-1">{{ 'rate.thanks' | t }}</h1>
+          <p class="text-l">{{ (asVolunteer() ? 'rate.thanksVolunteer' : 'rate.thanksRelative') | t }}</p>
+        </div>
+      </div>
+      <div class="btn-row">
+        <a routerLink="/calendar" class="btn btn--primary"><app-icon name="calendar" />{{ 'page.calendar' | t }}</a>
+        <a routerLink="/" class="btn btn--secondary"><app-icon name="home" />{{ 'common.toStart' | t }}</a>
+      </div>
+    } @else {
+      <a routerLink="/calendar" class="link start-self"><app-icon name="back" [size]="22" />{{ 'rate.back' | t }}</a>
+      <h1 class="display" tabindex="-1">{{ (asVolunteer() ? 'rate.titleVolunteer' : 'rate.title') | t: { person: r.forPerson } }}</h1>
+
+      <div class="notice">
+        <app-icon name="heart" />
+        <div class="stack stack--s">
+          <p><strong>{{ r.title }}</strong></p>
+          <p>{{ dateText() }} · {{ 'visit.time' | t: { start: r.start, end: r.end } }}</p>
+          <p>{{ asVolunteer() ? ('offer.withWhomText' | t: { person: r.forPerson, name: r.requester }) : ('rate.helper' | t: { name: helper()?.name ?? '' }) }}</p>
+        </div>
+      </div>
+
+      <form class="stack" (submit)="submit($event)" novalidate>
+        @if (asVolunteer()) {
+          <fieldset>
+            <legend>{{ 'rate.tookPlace' | t }}</legend>
+            <div class="option-list">
+              <label class="option-card"><input type="radio" name="took-place" [checked]="tookPlace() === 'yes'" (change)="tookPlace.set('yes')" />{{ 'rate.yes' | t }}</label>
+              <label class="option-card"><input type="radio" name="took-place" [checked]="tookPlace() === 'no'" (change)="tookPlace.set('no')" />{{ 'rate.no' | t }}</label>
+            </div>
+          </fieldset>
+        }
+
+        <div>
+          <app-star-rating
+            [legend]="(asVolunteer() ? 'rate.starsVolunteer' : 'rate.stars') | t: { name: helper()?.name?.split(' ')?.[0] ?? '' }"
+            [(value)]="stars"
+          />
+          @if (error(); as e) {
+            <p class="field__error" role="alert"><app-icon name="alert" [size]="22" />{{ e }}</p>
+          }
+        </div>
+
+        @if (!asVolunteer()) {
+          <fieldset>
+            <legend>{{ 'rate.good' | t }}</legend>
+            <p class="caption text-muted">{{ 'rate.multiple' | t }}</p>
+            <ul class="list-reset chip-group">
+              @for (o of goodOptions; track o) {
+                <li>
+                  <label class="chip">
+                    <input type="checkbox" [checked]="good().includes(o)" (change)="toggleGood(o, $any($event.target).checked)" />
+                    {{ o | t }}
+                  </label>
+                </li>
+              }
+            </ul>
+          </fieldset>
+        }
+
+        <div class="field">
+          <label class="field__label" for="comment">{{ (asVolunteer() ? 'rate.noteFamily' : 'rate.comment') | t }}</label>
+          <p class="field__hint" id="comment-hint">{{ (asVolunteer() ? 'rate.noteFamilyHint' : 'rate.commentHint') | t: { name: asVolunteer() ? r.requester : (helper()?.name ?? '') } }}</p>
+          <textarea id="comment" aria-describedby="comment-hint" [value]="comment()" (input)="comment.set($any($event.target).value)"></textarea>
+        </div>
+
+        @if (!asVolunteer()) {
+          <label class="check">
+            <input type="checkbox" [checked]="showPublic()" (change)="showPublic.set($any($event.target).checked)" />
+            {{ 'rate.public' | t: { name: helper()?.name ?? '' } }}
+          </label>
+        } @else {
+          <p class="notice"><app-icon name="award" />{{ 'offer.points' | t }}</p>
+        }
+
+        <a routerLink="/contact" [queryParams]="{ topic: 'problem' }" class="link start-self"><app-icon name="flag" [size]="22" />{{ 'rate.problem' | t }}</a>
+
+        <div class="actions">
+          <a routerLink="/calendar" class="btn btn--secondary">{{ 'rate.later' | t }}</a>
+          <button type="submit" class="btn btn--primary"><app-icon name="check" />{{ 'rate.send' | t }}</button>
+        </div>
+      </form>
+    }
+  } @else {
+    <h1 tabindex="-1">{{ 'page.notFound' | t }}</h1>
+  }
+</div>

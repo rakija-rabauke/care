@@ -43,6 +43,9 @@
               <a class="btn btn--primary" [routerLink]="['/messages', h.id]"><app-icon name="chat" />{{ 'detail.message' | t }}</a>
             </app-helper-card>
           </section>
+          @if (r.status === 'done' && data.canRate(r)) {
+            <a class="btn btn--primary start-self" [routerLink]="['/rate', r.id]"><app-icon name="star" />{{ 'requests.rate' | t }}</a>
+          }
         } @else {
           <section class="stack stack--s" aria-labelledby="suggestions">
             <h2 id="suggestions">{{ 'detail.suggestions' | t }}</h2>

@@ -36,7 +36,11 @@
         <ul class="list-reset grid">
           @for (v of d.visits; track v.id) {
             <li>
-              <app-visit-card [visit]="v" [link]="link(v)" />
+              <app-visit-card [visit]="v" [link]="link(v)">
+                @if (data.canRate(v)) {
+                  <a class="link" [routerLink]="['/rate', v.id]"><app-icon name="star" [size]="20" />{{ 'requests.rate' | t }}</a>
+                }
+              </app-visit-card>
             </li>
           }
         </ul>

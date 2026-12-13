@@ -23,6 +23,7 @@ export class Data {
   readonly helpers: Helper[] = HELPERS;
   readonly requests = signal<HelpRequest[]>(structuredClone(REQUESTS));
   readonly conversations = signal<Conversation[]>(structuredClone(CONVERSATIONS));
+  readonly ratedVisits = signal<number[]>([]);
 
   readonly visitsOfUser = computed(() => {
     const role = this.role();
@@ -97,6 +98,17 @@ export class Data {
   /** True if the request was accepted by the logged-in volunteer */
   isMyVisit(request: HelpRequest): boolean {
     return request.helperId === VOLUNTEER_ID;
+  }
+
+  rate(requestId: number): void {
+    this.ratedVisits.update((ids) => [...ids, requestId]);
+  }
+
+  /** A past visit with a volunteer that has not been rated yet. */
+  canRate(request: HelpRequest): boolean {
+    return (
+      this.role() !== 'self' && request.helperId !== null && request.date <= TODAY && !this.ratedVisits().includes(request.id)
+    );
   }
 
   request(id: number): HelpRequest | undefined {
