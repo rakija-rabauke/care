@@ -6,15 +6,38 @@ import { TranslatePipe } from '../../core/i18n/i18n';
 import { HelpType, TODAY } from '../../core/mock-data';
 import { Icon } from '../../shared/icon/icon';
 import { RequestCard } from '../../shared/request-card/request-card';
+import { RequestMap } from './request-map';
 
 type When = 'all' | 'today' | 'week';
 
 /** Requests nearby for volunteers with filters for radius, type and time */
 @Component({
   selector: 'app-nearby',
-  imports: [Icon, RequestCard, TranslatePipe],
+  imports: [Icon, RequestCard, RequestMap, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './nearby.html',
+  styles: `
+    .list-map {
+      display: grid;
+      gap: var(--space-8);
+      align-items: start;
+    }
+    .list-map > * {
+      min-width: 0;
+    }
+    /* The map is only shown on desktop – on small screens the list is enough */
+    .nearby-map {
+      display: none;
+    }
+    @media (min-width: 64rem) {
+      .list-map {
+        grid-template-columns: minmax(0, 35rem) 1fr;
+      }
+      .nearby-map {
+        display: flex;
+      }
+    }
+  `,
 })
 export class Nearby {
   protected readonly data = inject(Data);

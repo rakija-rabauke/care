@@ -48,11 +48,14 @@
     {{ results().length === 1 ? ('nearby.result1' | t) : ('nearby.results' | t: { count: results().length }) }}
   </p>
 
-  <ol class="list-reset stack stack--s">
-    @for (r of results(); track r.id) {
-      <li><app-request-card [request]="r" /></li>
-    } @empty {
-      <li class="card">{{ 'nearby.none' | t }}</li>
-    }
-  </ol>
+  <div class="list-map">
+    <ol class="list-reset stack stack--s">
+      @for (r of results(); track r.id; let i = $index) {
+        <li><app-request-card [request]="r" [number]="i + 1" /></li>
+      } @empty {
+        <li class="card">{{ 'nearby.none' | t }}</li>
+      }
+    </ol>
+    <app-request-map class="nearby-map" [requests]="results()" />
+  </div>
 </div>
