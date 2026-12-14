@@ -1,28 +1,38 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
-import { CARED_PERSONS, CONVERSATIONS, CaredPerson, Conversation, HELPERS, HelpRequest, HelpType, Helper, REQUESTS, Role, TODAY, USERS } from './mock-data';
-import { BadgeGroup, HOUR_BASE_MILESTONES, VISIT_BASE_MILESTONES, buildBadgeGroup, durationHours } from './badges';
-import { HELP_TYPES } from './help-types';
+import {Injectable, computed, inject, signal} from '@angular/core';
+import { CARED_PERSONS, CONVERSATIONS, CaredPerson, Conversation, HELPERS, HelpRequest, HelpType, Helper, REQUESTS, Role, TODAY, USERS, UserProfile } from './mock-data';
+import {BadgeGroup, HOUR_BASE_MILESTONES, VISIT_BASE_MILESTONES, buildBadgeGroup, durationHours} from './badges';
+import {HELP_TYPES} from './help-types';
+import {Auth} from './auth';
 
 const VOLUNTEER_ID = 'isabella';
-const ROLE_KEY = 'care-role';
 /** Map position for requests of persons without coordinates */
 const DEFAULT_AREA: [number, number] = [48.3115, 14.2865];
 
-function readRole(): Role {
-  try {
-    const stored = localStorage.getItem(ROLE_KEY);
-    return stored === 'volunteer' || stored === 'self' ? stored : 'relative';
-  } catch {
-    return 'relative';
-  }
-}
-
 const byDate = (a: HelpRequest, b: HelpRequest) => (a.date + a.start).localeCompare(b.date + b.start);
 
-@Injectable({ providedIn: 'root' })
+@Injectable({providedIn: 'root'})
 export class Data {
-  readonly role = signal<Role>(readRole());
-  readonly user = computed(() => USERS[this.role()]);
+  private readonly auth = inject(Auth);
+  readonly role = computed<Role>(() => {
+    const role = this.auth.user()?.role;
+    return !role || role === 'organisation' ? 'relative' : role;
+  });
+  readonly user = computed<UserProfile>(() => {
+    const me = this.auth.user();
+    const fullName = me?.fullName.trim() ?? '';
+    const names = fullName.split(/\s+/).filter(Boolean);
+    return {
+      firstName: names[0] ?? '',
+      fullName,
+      initials: [names[0], names.length > 1 ? names.at(-1) : '']
+        .map((n) => n?.charAt(0) ?? '')
+        .join('')
+        .toUpperCase(),
+      email: me?.email ?? '',
+      phone: '', // not returned by /api/me yet
+      district: ''
+    };
+  });
 
   private readonly caredPersons = signal<CaredPerson[]>(structuredClone(CARED_PERSONS));
   readonly caresFor = computed(() => (this.role() === 'relative' ? this.caredPersons() : []));
@@ -84,44 +94,31 @@ export class Data {
       .map((g) => {
         const unlocked = g.badges.filter((b) => b.status === 'unlocked');
         const top = unlocked[unlocked.length - 1];
-        return top ? { category: g.category, badge: top } : null;
+        return top ? {category: g.category, badge: top} : null;
       })
       .filter((item): item is NonNullable<typeof item> => item !== null);
 
-    return { counts, totalVisits, hours: roundedHours, groups, latestUnlocked };
+    return {counts, totalVisits, hours: roundedHours, groups, latestUnlocked};
   });
 
-  constructor() { 
-    effect(() => {
-      try {
-        localStorage.setItem(ROLE_KEY, this.role());
-      } catch {
-        // storage not available – the role only applies to this session
-      }
-    });
-  }
-
-  login(role: Role = this.role()): void {
-    this.role.set(role);
-  }
-
   addCaredPerson(person: Omit<CaredPerson, 'id' | 'area'>): void {
-    this.caredPersons.update((list) => [...list, { ...person, id: Math.max(0, ...list.map((p) => p.id)) + 1 }]);
+    this.caredPersons.update((list) => [...list, {...person, id: Math.max(0, ...list.map((p) => p.id)) + 1}]);
   }
 
   createRequest(
-    input: Pick<HelpRequest, 'type' | 'title' | 'date' | 'start' | 'end' | 'note' | 'destination'> & { person: CaredPerson },
+    input: Pick<HelpRequest, 'type' | 'title' | 'date' | 'start' | 'end' | 'note' | 'destination'> & {
+      person: CaredPerson
+    },
   ): number {
     const id = Math.max(...this.requests().map((r) => r.id)) + 1;
-    const user = USERS.relative;
-    const { person, ...request } = input;
+    const {person, ...request} = input;
     this.requests.update((list) => [
       ...list,
       {
         ...request,
         id,
         forPerson: person.name,
-        requester: user.fullName,
+        requester: this.user().fullName,
         district: person.district,
         distanceKm: 0,
         address: person.address,
@@ -137,12 +134,12 @@ export class Data {
   }
 
   invite(requestId: number, helperId: string): void {
-    this.updateRequest(requestId, (r) => ({ ...r, invited: [...new Set([...r.invited, helperId])] }));
+    this.updateRequest(requestId, (r) => ({...r, invited: [...new Set([...r.invited, helperId])]}));
   }
 
   /** The volunteer accepts a request */
   accept(requestId: number): void {
-    this.updateRequest(requestId, (r) => ({ ...r, helperId: VOLUNTEER_ID, status: 'confirmed' }));
+    this.updateRequest(requestId, (r) => ({...r, helperId: VOLUNTEER_ID, status: 'confirmed'}));
   }
 
   /** True if the request was accepted by the logged-in volunteer */
@@ -170,18 +167,18 @@ export class Data {
   }
 
   sendMessage(conversationId: string, text: string): void {
-    const time = new Intl.DateTimeFormat('de-AT', { hour: '2-digit', minute: '2-digit' }).format(new Date());
+    const time = new Intl.DateTimeFormat('de-AT', {hour: '2-digit', minute: '2-digit'}).format(new Date());
     this.conversations.update((list) =>
       list.map((c) =>
         c.id === conversationId
-          ? { ...c, messages: [...c.messages, { fromMe: true, author: this.user().firstName, time, text }] }
+          ? {...c, messages: [...c.messages, {fromMe: true, author: this.user().firstName, time, text}]}
           : c,
       ),
     );
   }
 
   markRead(conversationId: string): void {
-    this.conversations.update((list) => list.map((c) => (c.id === conversationId && c.unread ? { ...c, unread: 0 } : c)));
+    this.conversations.update((list) => list.map((c) => (c.id === conversationId && c.unread ? {...c, unread: 0} : c)));
   }
 
   helper(id: string | null): Helper | undefined {
@@ -189,7 +186,7 @@ export class Data {
   }
 
   private updateRequest(id: number, change: (r: HelpRequest) => HelpRequest): void {
-    this.requests.update((list) => list.map((r) => (r.id === id ? { ...change(r), updatedAt: nowIso() } : r)));
+    this.requests.update((list) => list.map((r) => (r.id === id ? {...change(r), updatedAt: nowIso()} : r)));
   }
 }
 

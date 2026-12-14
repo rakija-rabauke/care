@@ -1,6 +1,7 @@
 package com.backend.backend.security;
 
 import com.backend.backend.user.AppUserRepository;
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -21,6 +22,8 @@ public class SecurityConfig {
         return http
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/register", "/api/login", "/api/test").permitAll()
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("organisation")
                         .anyRequest().authenticated())
                 .csrf(CsrfConfigurer::spa)
                 .formLogin(f -> f.loginProcessingUrl("/api/login").usernameParameter("email")

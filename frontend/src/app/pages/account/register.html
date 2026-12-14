@@ -24,6 +24,7 @@
         <p class="field__error" id="reg-role-error"><app-icon name="alert" [size]="22" />{{ msg }}</p>
       }
     </fieldset>
+    <p>{{ 'register.orgHint' | t }} <a routerLink="/contact" class="link">{{ 'register.orgContact' | t }}</a></p>
     <div class="actions">
       <a routerLink="/login" class="btn btn--secondary">{{ 'common.cancel' | t }}</a>
       <button type="button" class="btn btn--primary" (click)="next()">{{ 'common.next' | t }}</button>
@@ -47,9 +48,12 @@
       <input type="checkbox" [checked]="showPassword()" (change)="showPassword.set($any($event.target).checked)" />
       {{ 'login.show' | t }}
     </label>
+    @if (serverError(); as key) {
+      <p class="field__error" role="alert"><app-icon name="alert" [size]="22" />{{ key | t }}</p>
+    }
     <div class="actions">
-      <button type="button" class="btn btn--secondary" (click)="go(1)"><app-icon name="back" />{{ 'common.back' | t }}</button>
-      <button type="button" class="btn btn--primary" (click)="next()">{{ 'register.create' | t }}</button>
+      <button type="button" class="btn btn--secondary" [disabled]="pending()" (click)="go(1)"><app-icon name="back" />{{ 'common.back' | t }}</button>
+      <button type="button" class="btn btn--primary" [disabled]="pending()" (click)="create()">{{ 'register.create' | t }}</button>
     </div>
   }
 
@@ -67,9 +71,6 @@
         <li>{{ 'register.next.volunteer1' | t }}</li>
         <li>{{ 'register.next.volunteer2' | t }}</li>
         <li>{{ 'register.next.volunteer3' | t }}</li>
-      } @else if (role() === 'organisation') {
-        <li>{{ 'register.next.org1' | t }}</li>
-        <li>{{ 'register.next.org2' | t }}</li>
       } @else {
         <li>{{ 'register.next.relative1' | t }}</li>
         <li>{{ 'register.next.relative2' | t }}</li>

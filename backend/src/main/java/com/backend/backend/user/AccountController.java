@@ -8,30 +8,34 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import java.util.EnumSet;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api")
 public class AccountController {
-    public record RegisterDto(@NotBlank @Email String email, @NotNull @Size(min = 8, max = 96) String password,
+    public record RegisterDto(@NotBlank @Email String email, @NotNull @Size(min = 8, max = 72) String password,
                               @NotNull Role role, @NotBlank @Size(max = 255) String fullName) {}
 
     public record UserDto(Long id, String email, Role role, String fullName) {}
 
     private final AppUserRepository users;
-    private final PasswordEncoder encoder;
-    AccountController(AppUserRepository users, PasswordEncoder encoder) {
+    private final AccountService accounts;
+
+    private static final Set<Role> ALLOWED_USER_ROLES = EnumSet.of(Role.relative, Role.volunteer, Role.self);
+
+    AccountController(AppUserRepository users, AccountService accounts) {
         this.users = users;
-        this.encoder = encoder;
+        this.accounts = accounts;
     }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     UserDto register(@Valid @RequestBody RegisterDto in) {
-        if (users.findByEmail(in.email()).isPresent()) throw new ResponseStatusException(HttpStatus.CONFLICT);
-        return dto(users.save(new AppUser(in.email(), encoder.encode(in.password()), in.role(), in.fullName())));
+        if (!ALLOWED_USER_ROLES.contains(in.role())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        return dto(accounts.create(in.email(), in.password(), in.role(), in.fullName()));
     }
 
     @GetMapping("/me")

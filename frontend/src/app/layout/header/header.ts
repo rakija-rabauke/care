@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signa
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
+import { Auth } from '../../core/auth';
 import { Data } from '../../core/data';
 import { TranslatePipe } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/translations';
@@ -29,12 +30,16 @@ export class Header {
   private readonly menuButton = viewChild<ElementRef<HTMLButtonElement>>('menuButton');
 
   protected readonly data = inject(Data);
+  private readonly auth = inject(Auth);
 
   /**
    * Volunteers find their requests under /nearby.
    * The person with dementia gets a reduced navigation: only start page and calendar.
    */
   protected readonly items = computed<NavItem[]>(() => {
+    if (!this.auth.user()) {
+      return [{ path: '/login', key: 'page.login', icon: 'user', exact: true }];
+    }
     if (this.data.role() === 'self') {
       return [
         { path: '/', key: 'nav.start', icon: 'home', exact: true },

@@ -1,7 +1,9 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { Data } from '../../core/data';
+import { Auth } from '../../core/auth';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
+import { TranslationKey } from '../../core/i18n/translations';
 import { Icon } from '../../shared/icon/icon';
 import { TextField } from '../../shared/text-field/text-field';
 
@@ -12,15 +14,17 @@ import { TextField } from '../../shared/text-field/text-field';
   templateUrl: './login.html',
 })
 export class Login {
-  private readonly data = inject(Data);
+  private readonly auth = inject(Auth);
   private readonly router = inject(Router);
   private readonly i18n = inject(I18n);
   private readonly document = inject(DOCUMENT);
 
-  protected readonly email = signal('james.s@beispiel.at');
+  protected readonly email = signal('');
   protected readonly password = signal('');
   protected readonly showPassword = signal(false);
   protected readonly submitted = signal(false);
+  protected readonly pending = signal(false);
+  protected readonly serverError = signal<TranslationKey | null>(null);
 
   private readonly errors = computed(() => {
     const e: Record<string, string> = {};
@@ -33,15 +37,25 @@ export class Login {
     return this.submitted() ? (this.errors()[field] ?? null) : null;
   }
 
-  protected submit(event: Event): void {
+  protected async submit(event: Event): Promise<void> {
     event.preventDefault();
+    if (this.pending()) return;
+    this.serverError.set(null);
     this.submitted.set(true);
     const first = Object.keys(this.errors())[0];
     if (first) {
       setTimeout(() => this.document.getElementById(`login-${first}`)?.focus());
       return;
     }
-    this.data.login();
-    this.router.navigate(['/']);
+    this.pending.set(true);
+    try {
+      await this.auth.login(this.email().trim(), this.password());
+      await this.router.navigate(['/']);
+    } catch (e) {
+      const wrong = e instanceof HttpErrorResponse && e.status === 401;
+      this.serverError.set(wrong ? 'login.errWrong' : 'login.errServer');
+    } finally {
+      this.pending.set(false);
+    }
   }
 }

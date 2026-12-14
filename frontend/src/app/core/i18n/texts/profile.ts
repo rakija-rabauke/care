@@ -5,6 +5,7 @@ export const PROFILE_DE = {
   'role.relative': 'Angehörige:r',
   'role.volunteer': 'Helfer:in',
   'role.self': 'Person mit Demenz (vereinfachte Ansicht)',
+  'role.organisation': 'Organisation',
 
   'profile.role': 'Rolle',
   'profile.editData': 'Daten ändern',
@@ -26,8 +27,6 @@ export const PROFILE_DE = {
   'person.errRelation': 'Bitte wählen Sie Ihre Beziehung zur Person aus.',
   'person.errAddress': 'Bitte geben Sie die Adresse der Person ein.',
   'person.errDistrict': 'Bitte geben Sie den Stadtteil ein.',
-  'profile.demo': 'Ansicht wechseln (nur im Prototyp)',
-  'profile.demoHint': 'Zum Testen der drei Personas: Angehörige:r (James), Helfer:in (Isabella) oder Person mit Demenz (Maria).',
   'profile.display': 'Darstellung',
   'profile.fontSize': 'Schriftgröße',
   'profile.sizeNormal': 'Normal',
@@ -68,6 +67,7 @@ export const PROFILE_EN: Record<keyof typeof PROFILE_DE, string> = {
   'role.relative': 'Relative',
   'role.volunteer': 'Volunteer',
   'role.self': 'Person with dementia (simple view)',
+  'role.organisation': 'Organisation',
 
   'profile.role': 'Role',
   'profile.editData': 'Change details',
@@ -89,8 +89,6 @@ export const PROFILE_EN: Record<keyof typeof PROFILE_DE, string> = {
   'person.errRelation': 'Please choose your relationship to the person.',
   'person.errAddress': 'Please enter the person’s address.',
   'person.errDistrict': 'Please enter the district.',
-  'profile.demo': 'Switch view (prototype only)',
-  'profile.demoHint': 'To test the three personas: relative (James), volunteer (Isabella) or person with dementia (Maria).',
   'profile.display': 'Display',
   'profile.fontSize': 'Text size',
   'profile.sizeNormal': 'Normal',

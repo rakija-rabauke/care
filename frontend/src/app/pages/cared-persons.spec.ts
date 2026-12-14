@@ -1,5 +1,7 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { Auth } from '../core/auth';
 import { Data } from '../core/data';
 import { Calendar } from './calendar/calendar';
 import { CaredPersons } from './profile/cared-persons';
@@ -82,7 +84,8 @@ describe('Several cared persons per relative', () => {
   });
 
   it('shows no person filter to volunteers', async () => {
-    TestBed.inject(Data).login('volunteer');
+    const user = signal({ id: 1, email: 'v@b.at', role: 'volunteer', fullName: 'Vera V.' });
+    TestBed.overrideProvider(Auth, { useValue: { user } });
     const f = TestBed.createComponent(Calendar);
     await f.whenStable();
     expect(el(f).querySelector('.chip')).toBeNull();

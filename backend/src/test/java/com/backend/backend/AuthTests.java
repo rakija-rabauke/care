@@ -1,0 +1,107 @@
+package com.backend.backend;
+
+import com.backend.backend.security.CurrentUser;
+import com.backend.backend.user.Role;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@Import(TestcontainersConfiguration.class)
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+class AuthTests {
+    private static final String PASSWORD = "test1234";
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Test
+    void registerLoginMeLogout() throws Exception {
+        register("a@b.at", PASSWORD, "relative").andExpect(status().isCreated());
+
+        MockHttpSession session = login("a@b.at", PASSWORD, 204);
+        mvc.perform(get("/api/me").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("a@b.at"))
+                .andExpect(jsonPath("$.role").value("relative"))
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+
+        mvc.perform(post("/api/logout").session(session).with(csrf())).andExpect(status().isOk());
+        assertTrue(session.isInvalid());
+        mvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void wrongPasswordIsRejected() throws Exception {
+        register("a@b.at", PASSWORD, "relative").andExpect(status().isCreated());
+        login("a@b.at", "wrong1234", 401);
+        login("unknown@b.at", PASSWORD, 401);
+    }
+
+    @Test
+    void duplicateEmailIsRejected() throws Exception {
+        register("a@b.at", PASSWORD, "relative").andExpect(status().isCreated());
+        register("A@B.at", PASSWORD, "volunteer").andExpect(status().isConflict());
+    }
+
+    @Test
+    void organisationCannotRegister() throws Exception {
+        register("org@b.at", PASSWORD, "organisation").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void passwordLimitCountsBytes() throws Exception {
+        register("a@b.at", "ä".repeat(37), "relative").andExpect(status().isBadRequest());
+        register("a@b.at", "ä".repeat(36), "relative").andExpect(status().isCreated());
+    }
+
+    @Test
+    void postWithoutCsrfTokenIsRejected() throws Exception {
+        mvc.perform(post("/api/login").param("email", "a@b.at").param("password", PASSWORD))
+                .andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest
+    @EnumSource(Role.class)
+    void onlyOrganisationsCreateOrganisations(Role role) throws Exception {
+        boolean allowed = role == Role.organisation;
+        createOrganisation(role).andExpect(allowed ? status().isCreated() : status().isForbidden());
+        if (allowed) login("new-org@b.at", PASSWORD, 204);
+    }
+
+    private ResultActions register(String email, String password, String role) throws Exception {
+        return mvc.perform(post("/api/register").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
+                {"email":"%s","password":"%s","role":"%s","fullName":"Test A"}""".formatted(email, password, role)));
+    }
+
+    private ResultActions createOrganisation(Role role) throws Exception {
+        return mvc.perform(post("/api/admin/organisations").with(csrf())
+                .with(user(new CurrentUser(1L, "me@b.at", "", role)))
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"email":"new-org@b.at","password":"%s","name":"New Org"}""".formatted(PASSWORD)));
+    }
+
+    private MockHttpSession login(String email, String password, int expected) throws Exception {
+        return (MockHttpSession) mvc.perform(post("/api/login").with(csrf()).param("email", email).param("password", password))
+                .andExpect(status().is(expected))
+                .andReturn().getRequest().getSession();
+    }
+}

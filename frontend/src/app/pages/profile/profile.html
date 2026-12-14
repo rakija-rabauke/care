@@ -8,12 +8,16 @@
           <span class="avatar avatar--l" aria-hidden="true">{{ data.user().initials }}</span>
           <div>
             <h2 id="my-data">{{ data.user().fullName }}</h2>
-            <p class="text-muted">{{ 'profile.role' | t }}: {{ 'role.' + data.role() | t }}</p>
+            <p class="text-muted">{{ 'profile.role' | t }}: {{ 'role.' + (auth.user()?.role ?? data.role()) | t }}</p>
           </div>
         </div>
         <p class="meta"><app-icon name="mail" />{{ data.user().email }}</p>
-        <p class="meta"><app-icon name="phone" />{{ data.user().phone }}</p>
-        <p class="meta"><app-icon name="pin" />{{ data.user().district }}</p>
+        @if (data.user().phone; as phone) {
+          <p class="meta"><app-icon name="phone" />{{ phone }}</p>
+        }
+        @if (data.user().district; as district) {
+          <p class="meta"><app-icon name="pin" />{{ district }}</p>
+        }
         <a routerLink="/contact" class="link"><app-icon name="settings" [size]="22" />{{ 'profile.editData' | t }}</a>
       </section>
 
@@ -46,22 +50,6 @@
           <p class="verified"><app-icon name="shield" [size]="20" />{{ 'start.trainingDone' | t }}</p>
         </section>
       }
-
-      <section class="card stack stack--s" aria-labelledby="demo">
-        <h2 id="demo">{{ 'profile.demo' | t }}</h2>
-        <p class="caption text-muted">{{ 'profile.demoHint' | t }}</p>
-        <fieldset>
-          <legend class="sr-only">{{ 'profile.demo' | t }}</legend>
-          <div class="option-list">
-            @for (r of roles; track r) {
-              <label class="check">
-                <input type="radio" name="role" [checked]="data.role() === r" (change)="data.role.set(r)" />
-                {{ 'role.' + r | t }}
-              </label>
-            }
-          </div>
-        </fieldset>
-      </section>
     </div>
 
     <div class="stack">
@@ -95,6 +83,9 @@
         <a routerLink="/privacy" class="link">{{ 'footer.privacy' | t }}</a>
         <a routerLink="/contact" class="link"><app-icon name="trash" [size]="22" />{{ 'profile.delete' | t }}</a>
         <button type="button" class="btn btn--secondary start-self" (click)="logout()"><app-icon name="logout" />{{ 'profile.logout' | t }}</button>
+        @if (logoutFailed()) {
+          <p class="field__error" role="alert"><app-icon name="alert" [size]="22" />{{ 'login.errServer' | t }}</p>
+        }
       </section>
     </div>
   </div>

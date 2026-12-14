@@ -31,12 +31,14 @@
       <app-icon name="calendar" [size]="28" />{{ 'start.allDates' | t }}
     </a>
 
-    <div class="today__call">
-      <a class="btn btn--primary today__btn" [href]="'tel:' + data.user().familyPhone">
-        <app-icon name="phone" [size]="28" />{{ 'start.callFamily' | t }}
-      </a>
-      <p class="today__text">{{ 'start.familyNumber' | t: { name: data.user().familyName ?? '', phone: data.user().familyPhone ?? '' } }}</p>
-    </div>
+    @if (data.user().familyPhone) {
+      <div class="today__call">
+        <a class="btn btn--primary today__btn" [href]="'tel:' + data.user().familyPhone">
+          <app-icon name="phone" [size]="28" />{{ 'start.callFamily' | t }}
+        </a>
+        <p class="today__text">{{ 'start.familyNumber' | t: { name: data.user().familyName ?? '', phone: data.user().familyPhone ?? '' } }}</p>
+      </div>
+    }
   </div>
 } @else if (data.role() === 'volunteer') {
   <div class="container page">

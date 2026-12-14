@@ -24,7 +24,10 @@
         <input type="checkbox" [checked]="showPassword()" (change)="showPassword.set($any($event.target).checked)" />
         {{ 'login.show' | t }}
       </label>
-      <button type="submit" class="btn btn--primary btn--block">{{ 'page.login' | t }}</button>
+      @if (serverError(); as key) {
+        <p class="field__error" role="alert"><app-icon name="alert" [size]="22" />{{ key | t }}</p>
+      }
+      <button type="submit" class="btn btn--primary btn--block" [disabled]="pending()">{{ 'page.login' | t }}</button>
       <a routerLink="/contact" class="link start-self">{{ 'login.forgot' | t }}</a>
     </form>
 

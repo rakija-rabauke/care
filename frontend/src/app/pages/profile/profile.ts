@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { Auth } from '../../core/auth';
 import { Data } from '../../core/data';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
-import { Role } from '../../core/mock-data';
 import { FontSize, Notifications, Settings } from '../../core/settings';
 import { Icon } from '../../shared/icon/icon';
 import { ToggleSwitch } from '../../shared/toggle-switch/toggle-switch';
@@ -16,6 +16,7 @@ import { MilestoneBadge } from '../../shared/milestone-badge/milestone-badge';
   templateUrl: './profile.html',
 })
 export class Profile {
+  protected readonly auth = inject(Auth);
   protected readonly data = inject(Data);
   protected readonly settings = inject(Settings);
   private readonly i18n = inject(I18n);
@@ -26,8 +27,8 @@ export class Profile {
     { value: 'large', key: 'profile.sizeLarge', px: '1.125rem' },
     { value: 'xlarge', key: 'profile.sizeXLarge', px: '1.25rem' },
   ];
-  protected readonly roles: Role[] = ['relative', 'volunteer', 'self'];
   protected readonly downloadStatus = signal('');
+  protected readonly logoutFailed = signal(false);
 
   protected setNotification(key: keyof Notifications, value: boolean): void {
     this.settings.notifications.update((n) => ({ ...n, [key]: value }));
@@ -37,7 +38,14 @@ export class Profile {
     this.downloadStatus.set(this.i18n.t('profile.downloadDone'));
   }
 
-  protected logout(): void {
-    this.router.navigate(['/login']);
+  protected async logout(): Promise<void> {
+    this.logoutFailed.set(false);
+    try {
+      await this.auth.logout();
+    } catch {
+      this.logoutFailed.set(true);
+      return;
+    }
+    await this.router.navigate(['/login']);
   }
 }
