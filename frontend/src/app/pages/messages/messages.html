@@ -43,7 +43,13 @@
         <div class="msg-thread__head">
           <span class="avatar" aria-hidden="true">{{ c.initials }}</span>
           <div class="stack stack--s msg-thread__who">
-            <h1 id="conversation" tabindex="-1">{{ c.name }}</h1>
+            <h1 id="conversation" tabindex="-1">
+              @if (c.helperId) {
+                <a [routerLink]="['/helpers', c.helperId]">{{ c.name }}</a>
+              } @else {
+                {{ c.name }}
+              }
+            </h1>
             @if (c.helperId) {
               <span class="verified"><app-icon name="shield" [size]="20" />{{ 'common.verified' | t }}</span>
             }
