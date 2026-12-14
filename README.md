@@ -28,7 +28,7 @@ care/docker-compose.yml                                 local PostgreSQL + PostG
 ## Start
 
 ```bash
-git clone https://github.com/xMuffin/care.git care
+git clone https://github.com/rakija-rabauke/care.git care
 cd care/frontend
 npm ci
 ```

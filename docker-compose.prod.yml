@@ -16,7 +16,7 @@ services:
       retries: 12
 
   backend:
-    image: ghcr.io/xmuffin/care-backend:${IMAGE_TAG:-latest}
+    image: ghcr.io/rakija-rabauke/care-backend:${IMAGE_TAG:-latest}
     build: ./backend
     restart: unless-stopped
     depends_on:
@@ -36,7 +36,7 @@ services:
       start_period: 120s
 
   frontend:
-    image: ghcr.io/xmuffin/care-frontend:${IMAGE_TAG:-latest}
+    image: ghcr.io/rakija-rabauke/care-frontend:${IMAGE_TAG:-latest}
     build: ./frontend
     restart: unless-stopped
     depends_on:
