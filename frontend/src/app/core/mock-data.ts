@@ -216,14 +216,4 @@ export const CONVERSATIONS: Conversation[] = [
     lastDate: '2026-12-13',
     messages: [{ fromMe: false, author: 'Thomas', time: '16:05', text: 'Ich hole Eva um 9:15 Uhr ab.' }],
   },
-  {
-    id: 'team',
-    name: 'C.A.R.E. Team',
-    initials: 'CA',
-    helperId: null,
-    requestId: null,
-    unread: 0,
-    lastDate: '2026-12-01',
-    messages: [{ fromMe: false, author: 'C.A.R.E. Team', time: '09:00', text: 'Willkommen bei C.A.R.E.! Bei Fragen schreiben Sie uns über das Kontaktformular.' }],
-  },
 ];

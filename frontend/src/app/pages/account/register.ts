@@ -24,13 +24,14 @@ export class Register {
   protected readonly i18n = inject(I18n);
   private readonly document = inject(DOCUMENT);
 
-  protected readonly roles: { value: Role; icon: IconName }[] = [
+  protected readonly roles: { value: Role | 'organisation'; icon: IconName }[] = [
     { value: 'relative', icon: 'users' },
     { value: 'volunteer', icon: 'heart' },
     { value: 'self', icon: 'user' },
+    { value: 'organisation', icon: 'building' },
   ];
   protected readonly step = signal<1 | 2 | 3>(1);
-  protected readonly role = signal<Role | null>(null);
+  protected readonly role = signal<Role | 'organisation' | null>(null);
   protected readonly name = signal('');
   protected readonly email = signal('');
   protected readonly password = signal('');
@@ -49,7 +50,7 @@ export class Register {
     const e: Record<string, string> = {};
     if (this.step() === 1 && !this.role()) e['role'] = this.i18n.t('register.errRole');
     if (this.step() === 2) {
-      if (!this.name().trim()) e['name'] = this.i18n.t('register.errName');
+      if (!this.name().trim()) e['name'] = this.i18n.t(this.role() === 'organisation' ? 'register.errOrgName' : 'register.errName');
       if (!/^\S+@\S+\.\S+$/.test(this.email().trim())) e['email'] = this.i18n.t('login.errEmail');
       else if (this.email().trim() === this.takenEmail()) e['email'] = this.i18n.t('register.errTaken');
       if (this.password().length < 8) e['password'] = this.i18n.t('register.errPassword');
@@ -115,6 +116,6 @@ export class Register {
   }
 
   protected finish(): void {
-    this.router.navigate(['/']);
+    this.router.navigate([this.auth.home()]);
   }
 }

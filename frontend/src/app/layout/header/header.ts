@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signa
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
+import { Admin } from '../../core/admin';
 import { Auth } from '../../core/auth';
 import { Data } from '../../core/data';
 import { TranslatePipe } from '../../core/i18n/i18n';
@@ -31,6 +32,11 @@ export class Header {
 
   protected readonly data = inject(Data);
   private readonly auth = inject(Auth);
+  private readonly admin = inject(Admin);
+
+  protected unread(path: string): number {
+    return path === '/messages' ? this.data.unreadMessages() : path === '/admin/messages' ? this.admin.unread() : 0;
+  }
 
   /**
    * Volunteers find their requests under /nearby.
@@ -40,20 +46,43 @@ export class Header {
     if (!this.auth.user()) {
       return [{ path: '/login', key: 'page.login', icon: 'user', exact: true }];
     }
+    const profile: NavItem = { path: '/profile', key: 'nav.profile', icon: 'user', exact: false };
+    const content: NavItem[] = [
+      { path: '/manage/training', key: 'nav.training', icon: 'award', exact: false },
+      { path: '/manage/faqs', key: 'nav.faqs', icon: 'clipboard', exact: false },
+    ];
+    const activities: NavItem = { path: '/manage/activities', key: 'nav.activities', icon: 'calendar', exact: false };
+    if (this.auth.isAdmin()) {
+      return [
+        { path: '/admin/users', key: 'nav.users', icon: 'users', exact: false },
+        { path: '/admin/messages', key: 'nav.messages', icon: 'chat', exact: false },
+        activities,
+        ...content,
+        profile,
+      ];
+    }
+    if (this.auth.isOrganisation()) {
+      if (!this.auth.approved()) return [{ path: '/pending', key: 'nav.start', icon: 'home', exact: true }, profile];
+      return [
+        activities,
+        { path: '/manage/certificates', key: 'nav.certificates', icon: 'shield', exact: false },
+        ...content,
+        profile,
+      ];
+    }
     if (this.data.role() === 'self') {
       return [
         { path: '/', key: 'nav.start', icon: 'home', exact: true },
         { path: '/calendar', key: 'nav.calendar', icon: 'calendar', exact: false },
       ];
     }
+    // volunteers see requests after their approval
+    const requests: NavItem[] = this.auth.approved()
+      ? [{ path: this.data.role() === 'volunteer' ? '/nearby' : '/requests', key: 'nav.requests', icon: 'clipboard', exact: false }]
+      : [];
     return [
       { path: '/', key: 'nav.start', icon: 'home', exact: true },
-      {
-        path: this.data.role() === 'volunteer' ? '/nearby' : '/requests',
-        key: 'nav.requests',
-        icon: 'clipboard',
-        exact: false,
-      },
+      ...requests,
       { path: '/calendar', key: 'nav.calendar', icon: 'calendar', exact: false },
       { path: '/messages', key: 'nav.messages', icon: 'chat', exact: false },
       { path: '/profile', key: 'nav.profile', icon: 'user', exact: false },

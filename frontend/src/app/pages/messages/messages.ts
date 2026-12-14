@@ -31,6 +31,7 @@ export class Messages {
   readonly id = input<string>();
   protected readonly draft = signal('');
   protected readonly error = signal<string | null>(null);
+  protected readonly pending = signal(false);
   private readonly field = viewChild<ElementRef<HTMLTextAreaElement>>('field');
 
   protected readonly conversation = computed(() => (this.id() ? this.data.conversation(this.id()!) : undefined));
@@ -39,16 +40,18 @@ export class Messages {
   constructor() {
     effect(() => {
       const id = this.id();
-      if (id) this.data.markRead(id);
+      if (id && this.data.conversation(id)?.unread) this.data.markRead(id);
     });
   }
 
   protected when(iso: string): string {
+    if (!iso) return '';
     return iso === TODAY ? this.i18n.t('calendar.today') : dateShort(iso, this.i18n.locale());
   }
 
-  protected send(event: Event): void {
+  protected async send(event: Event): Promise<void> {
     event.preventDefault();
+    if (this.pending()) return;
     const text = this.draft().trim();
     if (!text) {
       this.error.set(this.i18n.t('messages.empty'));
@@ -56,8 +59,15 @@ export class Messages {
       return;
     }
     this.error.set(null);
-    this.data.sendMessage(this.id()!, text);
-    this.draft.set('');
+    this.pending.set(true);
+    try {
+      await this.data.sendMessage(this.id()!, text);
+      this.draft.set('');
+    } catch {
+      this.error.set(this.i18n.t('messages.failed'));
+    } finally {
+      this.pending.set(false);
+    }
     this.field()?.nativeElement.focus();
   }
 }

@@ -1,0 +1,100 @@
+<div class="container page stack">
+  @if (!userId()) {
+    <h1 class="display" tabindex="-1">{{ 'admin.messages' | t }}</h1>
+  } @else {
+    <a routerLink="/admin/messages" class="link start-self only-mobile-flex">
+      <app-icon name="back" [size]="22" />{{ 'messages.all' | t: { count: admin.conversations().length } }}
+    </a>
+  }
+
+  <div class="msg-layout" [class.has-open]="!!userId()">
+    <nav class="msg-list" [attr.aria-label]="'messages.list' | t">
+      @if (userId()) {
+        <h2 class="sr-only">{{ 'messages.list' | t }}</h2>
+      }
+      <ul class="list-reset">
+        @for (c of admin.conversations(); track c.userId) {
+          <li>
+            <a
+              class="msg-item"
+              [routerLink]="['/admin/messages', c.userId]"
+              [attr.aria-current]="userId() === '' + c.userId ? 'page' : null"
+              [class.is-active]="userId() === '' + c.userId"
+            >
+              <span class="avatar" aria-hidden="true">{{ initials(c.fullName) }}</span>
+              <span class="msg-item__text">
+                <span class="msg-item__top">
+                  <strong>{{ c.fullName }}</strong>
+                  <span class="caption text-muted">{{ time(c.lastAt) }}</span>
+                </span>
+                <span class="caption msg-item__preview">{{ c.lastText }}</span>
+                @if (c.unread) {
+                  <span class="count-badge">{{ 'messages.new' | t: { count: c.unread } }}</span>
+                }
+              </span>
+            </a>
+          </li>
+        } @empty {
+          <li class="msg-item text-muted">{{ 'admin.noConversations' | t }}</li>
+        }
+      </ul>
+    </nav>
+
+    @if (userId()) {
+      <section class="card msg-thread" aria-labelledby="conversation">
+        <div class="msg-thread__head">
+          @if (person(); as p) {
+            <span class="avatar" aria-hidden="true">{{ initials(p.fullName) }}</span>
+          }
+          <div class="stack stack--s msg-thread__who">
+            <h1 id="conversation" tabindex="-1">{{ person()?.fullName ?? ('admin.messages' | t) }}</h1>
+            @if (person(); as p) {
+              <span class="caption text-muted">{{ 'role.' + p.role | t }}@if (p.blocked) { · {{ 'admin.blocked' | t }} }</span>
+            }
+          </div>
+        </div>
+
+        @if (loadError(); as key) {
+          <p class="field__error" role="alert"><app-icon name="alert" [size]="22" />{{ key | t }}</p>
+        } @else if (messages(); as list) {
+          <div role="log" aria-live="polite" [attr.aria-label]="'messages.history' | t">
+            <ol class="list-reset msg-log">
+              @for (m of list; track m.id) {
+                <li class="bubble" [class.bubble--me]="m.fromTeam">
+                  <span class="caption bubble__meta">{{ m.fromTeam ? ('admin.team' | t) : person()?.fullName }}, {{ time(m.sentAt) }}</span>
+                  <span>{{ m.text }}</span>
+                </li>
+              } @empty {
+                <li class="text-muted">{{ 'admin.threadEmpty' | t }}</li>
+              }
+            </ol>
+          </div>
+
+          <form class="msg-form" (submit)="send($event)">
+            <div class="field msg-form__field" [class.field--error]="error()">
+              <label class="field__label" for="message">{{ 'messages.yours' | t }}</label>
+              <p class="field__hint" id="message-hint">{{ 'admin.asTeam' | t }}</p>
+              <textarea
+                #field
+                id="message"
+                maxlength="4000"
+                [value]="draft()"
+                (input)="draft.set($any($event.target).value)"
+                [attr.aria-invalid]="error() ? true : null"
+                [attr.aria-describedby]="error() ? 'message-hint message-error' : 'message-hint'"
+              ></textarea>
+              @if (error(); as key) {
+                <p class="field__error" id="message-error"><app-icon name="alert" [size]="22" />{{ key | t }}</p>
+              }
+            </div>
+            <button type="submit" class="btn btn--primary" [disabled]="pending()"><app-icon name="send" />{{ 'messages.send' | t }}</button>
+          </form>
+        } @else {
+          <p class="text-muted">{{ 'common.loading' | t }}</p>
+        }
+      </section>
+    } @else {
+      <p class="card text-muted msg-empty">{{ 'messages.choose' | t }}</p>
+    }
+  </div>
+</div>

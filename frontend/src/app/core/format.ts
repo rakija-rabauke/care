@@ -30,3 +30,22 @@ export const nameList = (names: string[], locale: string): string =>
 export const isTime = (value: string): boolean => /^([01]?\d|2[0-3]):[0-5]\d$/.test(value.trim());
 
 export const normalizeTime = (value: string): string => value.trim().padStart(5, '0');
+
+/** Time of a chat message: only the time today, otherwise with the date */
+export const messageTime = (isoInstant: string, locale: string): string => {
+  const date = new Date(isoInstant);
+  const sameDay = toIso(date) === toIso(new Date());
+  return new Intl.DateTimeFormat(locale, {
+    ...(sameDay ? {} : { day: '2-digit', month: '2-digit' }),
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+};
+
+export const initials = (fullName: string): string => {
+  const names = fullName.split(/\s+/).filter(Boolean);
+  return [names[0], names.length > 1 ? names.at(-1) : '']
+    .map((n) => n?.charAt(0) ?? '')
+    .join('')
+    .toUpperCase();
+};

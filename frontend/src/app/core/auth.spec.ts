@@ -10,7 +10,7 @@ import { authInterceptor } from './auth-interceptor';
 @Component({ template: '' })
 class Page {}
 
-const USER = { id: 1, email: 'a@b.at', role: 'volunteer', fullName: 'Anna B.' };
+const USER = { id: 1, email: 'a@b.at', role: 'volunteer', fullName: 'Anna B.', approved: true };
 const UNAUTHORIZED = { status: 401, statusText: 'Unauthorized' };
 
 describe('Auth', () => {

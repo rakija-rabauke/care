@@ -1,21 +1,22 @@
 import {Role} from './mock-data';
-import {inject, Injectable, signal} from '@angular/core';
+import {computed, inject, Injectable, signal} from '@angular/core';
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {firstValueFrom} from 'rxjs';
 
-export type UserRole = Role | 'organisation';
+export type UserRole = Role | 'organisation' | 'admin';
 
 export interface AuthUser {
   id: number;
   email: string;
   role: UserRole;
   fullName: string;
+  approved: boolean;
 }
 
 export interface RegisterInput {
   email: string;
   password: string;
-  role: Role;
+  role: Role | 'organisation';
   fullName: string;
 }
 
@@ -24,6 +25,17 @@ export class Auth {
   private readonly http = inject(HttpClient);
   private readonly currentUser = signal<AuthUser | null>(null);
   readonly user = this.currentUser.asReadonly();
+
+  readonly isAdmin = computed(() => this.user()?.role === 'admin');
+  readonly isOrganisation = computed(() => this.user()?.role === 'organisation');
+  readonly approved = computed(() => this.user()?.approved ?? false);
+
+  readonly home = computed(() => {
+    if (!this.user()) return '/login';
+    if (this.isAdmin()) return '/admin/users';
+    if (this.isOrganisation()) return this.approved() ? '/manage/activities' : '/pending';
+    return '/';
+  });
 
   async loadMe(): Promise<void> {
     try {

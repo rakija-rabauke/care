@@ -50,10 +50,10 @@ export class Login {
     this.pending.set(true);
     try {
       await this.auth.login(this.email().trim(), this.password());
-      await this.router.navigate(['/']);
+      await this.router.navigate([this.auth.home()]);
     } catch (e) {
-      const wrong = e instanceof HttpErrorResponse && e.status === 401;
-      this.serverError.set(wrong ? 'login.errWrong' : 'login.errServer');
+      const status = e instanceof HttpErrorResponse ? e.status : 0;
+      this.serverError.set(status === 401 ? 'login.errWrong' : status === 423 ? 'login.errBlocked' : 'login.errServer');
     } finally {
       this.pending.set(false);
     }

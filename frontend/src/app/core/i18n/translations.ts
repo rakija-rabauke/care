@@ -1,5 +1,6 @@
 // Generated based on Figma Mock-Up
 import { ACCOUNT_DE, ACCOUNT_EN } from './texts/account';
+import { ADMIN_DE, ADMIN_EN } from './texts/admin';
 import { CALENDAR_DE, CALENDAR_EN } from './texts/calendar';
 import { LEGAL_DE, LEGAL_EN } from './texts/legal';
 import { MESSAGES_DE, MESSAGES_EN } from './texts/messages';
@@ -13,6 +14,7 @@ import { RATING_DE, RATING_EN } from './texts/rating';
 // Always add new texts in BOTH languages.
 
 export const DE = {
+  ...ADMIN_DE,
   ...LEGAL_DE,
   ...MESSAGES_DE,
   ...ACCOUNT_DE,
@@ -109,6 +111,8 @@ export const DE = {
   'faq.results': '{count} Fragen gefunden',
   'faq.result1': '1 Frage gefunden',
   'faq.none': 'Keine passende Frage gefunden. Schreiben Sie uns gerne über das Kontaktformular.',
+  'faq.failed': 'Die Fragen konnten nicht geladen werden. Bitte versuchen Sie es später noch einmal.',
+  'common.loading': 'Wird geladen …',
   'faq.more': 'Ihre Frage ist nicht dabei?',
   'faq.moreText': 'Schreiben Sie uns über das Kontaktformular. Wir antworten Ihnen per E-Mail, meist innerhalb von 2 Werktagen.',
   'faq.write': 'Zum Kontaktformular',
@@ -121,6 +125,7 @@ export type TranslationKey = keyof typeof DE;
 
 /** The type makes the compiler report every text that is missing in English. */
 export const EN: Record<TranslationKey, string> = {
+  ...ADMIN_EN,
   ...LEGAL_EN,
   ...MESSAGES_EN,
   ...ACCOUNT_EN,
@@ -217,6 +222,8 @@ export const EN: Record<TranslationKey, string> = {
   'faq.results': '{count} questions found',
   'faq.result1': '1 question found',
   'faq.none': 'No matching question found. Feel free to write to us using the contact form.',
+  'faq.failed': 'The questions could not be loaded. Please try again later.',
+  'common.loading': 'Loading …',
   'faq.more': 'Your question is not here?',
   'faq.moreText': 'Write to us using the contact form. We will reply by e-mail, usually within 2 working days.',
   'faq.write': 'Go to the contact form',

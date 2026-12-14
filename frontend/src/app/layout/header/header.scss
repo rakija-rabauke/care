@@ -167,6 +167,15 @@
   }
 }
 
+@include nav-desktop {
+  .header__list--compact .header__link {
+    padding-inline: var(--space-3);
+    app-icon {
+      display: none;
+    }
+  }
+}
+
 // Visibility depending on the device
 .only-desktop {
   display: none !important;

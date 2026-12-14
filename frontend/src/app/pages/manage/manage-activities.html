@@ -1,0 +1,67 @@
+<div class="container page stack">
+  <div class="page-head">
+    <h1 class="display" tabindex="-1">{{ 'activity.title' | t }}</h1>
+    <p class="text-l text-muted">{{ (isAdmin ? 'activity.adminIntro' : 'activity.manageIntro') | t }}</p>
+  </div>
+
+  <app-action-messages [action]="action" />
+
+  @if (editing() !== null) {
+    <form class="card stack" novalidate aria-labelledby="activity-form-title" (submit)="save($event)">
+      <h2 id="activity-form-title" tabindex="-1">{{ (editing() === 'new' ? 'activity.add' : 'activity.edit') | t }}</h2>
+      @for (f of fields; track f.key) {
+        <app-text-field
+          [fieldId]="'activity-' + f.key"
+          [type]="f.type"
+          autocomplete="off"
+          [label]="(f.key === 'title' ? 'activity.name' : 'activity.' + f.key) | t"
+          [hint]="f.key === 'contact' ? ('activity.contactHint' | t) : undefined"
+          [error]="error(f.key)"
+          [value]="form()[f.key]"
+          (valueChange)="set(f.key, $event)"
+        />
+      }
+      <div class="field" [class.field--error]="error('description')">
+        <label class="field__label" for="activity-description">{{ 'activity.description' | t }}</label>
+        <textarea
+          id="activity-description"
+          [value]="form().description"
+          [attr.aria-invalid]="error('description') ? true : null"
+          [attr.aria-describedby]="error('description') ? 'activity-description-error' : null"
+          (input)="set('description', $any($event.target).value)"
+        ></textarea>
+        @if (error('description'); as msg) {
+          <p class="field__error" id="activity-description-error"><app-icon name="alert" [size]="22" />{{ msg }}</p>
+        }
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn--secondary" (click)="cancel()">{{ 'common.cancel' | t }}</button>
+        <button type="submit" class="btn btn--primary" [disabled]="action.pending()"><app-icon name="check" />{{ 'admin.faqSave' | t }}</button>
+      </div>
+    </form>
+  } @else if (store.failed()) {
+    <p class="field__error" role="alert"><app-icon name="alert" [size]="22" />{{ 'admin.loadFailed' | t }}</p>
+    <button type="button" class="btn btn--secondary start-self" (click)="store.load()">{{ 'admin.retry' | t }}</button>
+  } @else if (!store.items()) {
+    <p class="text-muted">{{ 'common.loading' | t }}</p>
+  } @else {
+    @if (!isAdmin) {
+      <button type="button" id="activity-add" class="btn btn--primary start-self" (click)="open(null)"><app-icon name="plus" />{{ 'activity.add' | t }}</button>
+    }
+    <ul class="list-reset stack stack--s">
+      @for (a of store.items(); track a.id) {
+        <li class="card admin-row">
+          <app-activity-info class="admin-row__main" [activity]="a" />
+          <div class="btn-row">
+            @if (!isAdmin) {
+              <button type="button" class="btn btn--secondary" [id]="'edit-' + a.id" (click)="open(a)">{{ 'admin.edit' | t }}<span class="sr-only">: {{ a.title }}</span></button>
+            }
+            <app-confirm-button [question]="'manage.deleteConfirm' | t" [name]="a.title" [disabled]="action.pending()" (confirmed)="remove(a)" />
+          </div>
+        </li>
+      } @empty {
+        <li class="card text-muted">{{ 'activity.none' | t }}</li>
+      }
+    </ul>
+  }
+</div>

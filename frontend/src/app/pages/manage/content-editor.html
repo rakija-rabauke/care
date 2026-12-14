@@ -1,0 +1,77 @@
+<div class="container page stack">
+  <div class="page-head">
+    <h1 class="display" tabindex="-1">{{ (kind() === 'faq' ? 'admin.faqs' : 'manage.training') | t }}</h1>
+    <p class="text-l text-muted">{{ (kind() === 'faq' ? 'admin.faqsIntro' : 'manage.trainingIntro') | t }}</p>
+  </div>
+
+  <app-action-messages [action]="action" />
+
+  @if (editing() !== null) {
+    <form class="card stack" novalidate aria-labelledby="content-form-title" (submit)="save($event)">
+      <h2 id="content-form-title" tabindex="-1">{{ (editing() === 'new' ? 'manage.add' : 'manage.edit') | t }}</h2>
+      @if (kind() === 'faq') {
+        <div class="field">
+          <label class="field__label" for="content-topic">{{ 'admin.faqTopic' | t }}</label>
+          <select id="content-topic" (change)="set('topic', $event)">
+            @for (key of topicKeys; track key) {
+              <option [value]="key" [selected]="key === form()['topic']">{{ topicNames()[key] }}</option>
+            }
+          </select>
+        </div>
+      }
+      @for (f of fields(); track f.key) {
+        <div class="field" [class.field--error]="error(f.key)">
+          <label class="field__label" [for]="'content-' + f.key">{{ f.label | t }}</label>
+          <textarea
+            [id]="'content-' + f.key"
+            [attr.lang]="f.lang"
+            [rows]="f.max > 4000 ? 12 : f.max > 255 ? 5 : 2"
+            [value]="form()[f.key]"
+            [attr.aria-invalid]="error(f.key) ? true : null"
+            [attr.aria-describedby]="error(f.key) ? 'content-' + f.key + '-error' : null"
+            (input)="set(f.key, $event)"
+          ></textarea>
+          @if (error(f.key); as msg) {
+            <p class="field__error" [id]="'content-' + f.key + '-error'"><app-icon name="alert" [size]="22" />{{ msg }}</p>
+          }
+        </div>
+      }
+      <div class="actions">
+        <button type="button" class="btn btn--secondary" (click)="cancel()">{{ 'common.cancel' | t }}</button>
+        <button type="submit" class="btn btn--primary" [disabled]="action.pending()"><app-icon name="check" />{{ 'admin.faqSave' | t }}</button>
+      </div>
+    </form>
+  } @else if (store().failed()) {
+    <p class="field__error" role="alert"><app-icon name="alert" [size]="22" />{{ 'admin.loadFailed' | t }}</p>
+    <button type="button" class="btn btn--secondary start-self" (click)="store().load()">{{ 'admin.retry' | t }}</button>
+  } @else if (!store().items()) {
+    <p class="text-muted">{{ 'common.loading' | t }}</p>
+  } @else {
+    <button type="button" id="content-add" class="btn btn--primary start-self" (click)="open(null)"><app-icon name="plus" />{{ 'manage.add' | t }}</button>
+    @if (!store().items()?.length) {
+      <p class="card text-muted">{{ 'manage.empty' | t }}</p>
+    }
+    @for (group of groups(); track group.title) {
+      @if (group.title) {
+        <h2>{{ group.title }}</h2>
+      }
+      <ul class="list-reset stack stack--s">
+        @for (entry of group.items; track entry.id) {
+          <li class="card admin-row">
+            <div class="admin-row__main">
+              <h3 class="admin-row__title">{{ text(entry, 'title') }}</h3>
+              <p class="admin-row__text">{{ text(entry, 'text') }}</p>
+              @if (entry.updatedBy && entry.updatedAt) {
+                <p class="caption text-muted">{{ 'manage.updated' | t: { name: entry.updatedBy, date: date(entry.updatedAt) } }}</p>
+              }
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn--secondary" [id]="'edit-' + entry.id" (click)="open(entry)">{{ 'admin.edit' | t }}<span class="sr-only">: {{ text(entry, 'title') }}</span></button>
+              <app-confirm-button [question]="'manage.deleteConfirm' | t" [name]="text(entry, 'title')" [disabled]="action.pending()" (confirmed)="remove(entry)" />
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  }
+</div>

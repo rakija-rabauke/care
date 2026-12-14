@@ -48,10 +48,16 @@
 
     <div class="faq__results stack">
       <p class="text-muted" aria-live="polite">
-        @switch (count()) {
-          @case (0) { {{ 'faq.none' | t }} }
-          @case (1) { {{ 'faq.result1' | t }} }
-          @default { {{ 'faq.results' | t: { count: count() } }} }
+        @if (faqs.items()) {
+          @switch (count()) {
+            @case (0) { {{ 'faq.none' | t }} }
+            @case (1) { {{ 'faq.result1' | t }} }
+            @default { {{ 'faq.results' | t: { count: count() } }} }
+          }
+        } @else if (faqs.failed()) {
+          {{ 'faq.failed' | t }}
+        } @else {
+          {{ 'common.loading' | t }}
         }
       </p>
 
@@ -59,13 +65,16 @@
         <section class="stack stack--s" [attr.aria-labelledby]="'group-' + group.key">
           <h2 [id]="'group-' + group.key">{{ group.title }}</h2>
           <div class="faq__list">
-            @for (item of group.items; track item.question; let first = $first) {
+            @for (item of group.items; track item.id; let first = $first) {
               <details class="faq__item" [open]="first">
                 <summary class="faq__question">
                   <span>{{ item.question }}</span>
                   <span class="faq__toggle"><app-icon name="chevronDown" [size]="22" /></span>
                 </summary>
                 <p class="faq__answer">{{ item.answer }}</p>
+                @if (item.source) {
+                  <p class="faq__answer caption text-muted">{{ 'manage.source' | t: { name: item.source } }}</p>
+                }
               </details>
             }
           </div>

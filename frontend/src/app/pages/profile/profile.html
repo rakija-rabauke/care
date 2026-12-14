@@ -21,7 +21,7 @@
         <a routerLink="/contact" class="link"><app-icon name="settings" [size]="22" />{{ 'profile.editData' | t }}</a>
       </section>
 
-      @if (data.role() === 'relative') {
+      @if (auth.user()?.role === 'relative') {
         <app-cared-persons />
       }
 
@@ -47,7 +47,11 @@
             {{ 'badges.viewAll' | t }} <app-icon name="chevronRight" [size]="20" />
           </a>
 
-          <p class="verified"><app-icon name="shield" [size]="20" />{{ 'start.trainingDone' | t }}</p>
+          @if (auth.approved()) {
+            <p class="verified"><app-icon name="shield" [size]="20" />{{ 'start.trainingDone' | t }}</p>
+          } @else {
+            <p class="meta"><app-icon name="clock" [size]="20" />{{ 'start.notApproved' | t }}</p>
+          }
         </section>
       }
     </div>

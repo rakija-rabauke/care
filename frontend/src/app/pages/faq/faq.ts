@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
+import { FaqTopic, Faqs } from '../../core/faqs';
 import { toDate } from '../../core/format';
 import { Icon } from '../../shared/icon/icon';
 import { TextField } from '../../shared/text-field/text-field';
-import { FAQ_ITEMS, FAQ_REVIEW, FAQ_TOPICS, FaqTopic } from './faq-data';
+import { FAQ_REVIEW, FAQ_TOPICS, FAQ_TOPIC_KEYS } from './faq-data';
 
 @Component({
   selector: 'app-faq',
@@ -15,9 +16,10 @@ import { FAQ_ITEMS, FAQ_REVIEW, FAQ_TOPICS, FaqTopic } from './faq-data';
 })
 export class Faq {
   protected readonly i18n = inject(I18n);
+  protected readonly faqs = inject(Faqs);
   protected readonly search = signal('');
   protected readonly topic = signal<FaqTopic | null>(null);
-  protected readonly topicKeys: FaqTopic[] = ['relatives', 'safety', 'volunteers'];
+  protected readonly topicKeys = FAQ_TOPIC_KEYS;
   protected readonly topicNames = computed(() => FAQ_TOPICS[this.i18n.lang()]);
 
   protected readonly review = FAQ_REVIEW;
@@ -29,11 +31,20 @@ export class Faq {
 
   private readonly filtered = computed(() => {
     const term = this.search().trim().toLowerCase();
-    return FAQ_ITEMS[this.i18n.lang()].filter(
-      (item) =>
-        (!this.topic() || item.topic === this.topic()) &&
-        (!term || `${item.question} ${item.answer}`.toLowerCase().includes(term)),
-    );
+    const en = this.i18n.lang() === 'en';
+    return (this.faqs.items() ?? [])
+      .map((f) => ({
+        id: f.id,
+        topic: f.topic,
+        question: en ? f.questionEn : f.questionDe,
+        answer: en ? f.answerEn : f.answerDe,
+        source: f.updatedBy,
+      }))
+      .filter(
+        (item) =>
+          (!this.topic() || item.topic === this.topic()) &&
+          (!term || `${item.question} ${item.answer}`.toLowerCase().includes(term)),
+      );
   });
 
   protected readonly count = computed(() => this.filtered().length);
@@ -47,4 +58,8 @@ export class Faq {
       }))
       .filter((group) => group.items.length > 0),
   );
+
+  constructor() {
+    void this.faqs.load();
+  }
 }

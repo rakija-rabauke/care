@@ -1,0 +1,38 @@
+<div class="container page stack">
+  <div class="page-head">
+    <h1 class="display" tabindex="-1">{{ 'certificate.title' | t }}</h1>
+    <p class="text-l text-muted">{{ 'certificate.intro' | t }}</p>
+  </div>
+
+  <form class="card stack" novalidate aria-labelledby="certificate-form-title" (submit)="save($event)">
+    <h2 id="certificate-form-title">{{ 'certificate.new' | t }}</h2>
+    <app-text-field fieldId="certificate-email" type="email" autocomplete="off" [label]="'certificate.email' | t" [hint]="'certificate.emailHint' | t" [error]="error('email')" [(value)]="email" />
+    <app-text-field fieldId="certificate-title" autocomplete="off" [label]="'certificate.name' | t" [hint]="'certificate.nameHint' | t" [error]="error('title')" [(value)]="title" />
+    <app-text-field fieldId="certificate-completedOn" type="date" [label]="'certificate.date' | t" [error]="error('completedOn')" [(value)]="completedOn" />
+    <app-action-messages [action]="action" [errorText]="errorText()" />
+    <button type="submit" class="btn btn--primary start-self" [disabled]="action.pending()"><app-icon name="check" />{{ 'certificate.confirm' | t }}</button>
+  </form>
+
+  <h2>{{ 'certificate.list' | t }}</h2>
+  @if (store.failed()) {
+    <p class="field__error" role="alert"><app-icon name="alert" [size]="22" />{{ 'admin.loadFailed' | t }}</p>
+    <button type="button" class="btn btn--secondary start-self" (click)="store.load()">{{ 'admin.retry' | t }}</button>
+  } @else if (!store.items()) {
+    <p class="text-muted">{{ 'common.loading' | t }}</p>
+  } @else {
+    <ul class="list-reset stack stack--s">
+      @for (c of store.items(); track c.id) {
+        <li class="card admin-row">
+          <div class="admin-row__main">
+            <h3 class="admin-row__title">{{ c.volunteer }}</h3>
+            <p class="admin-row__text">{{ c.title }}, {{ date(c) }}</p>
+            <p class="caption text-muted">{{ c.email }}</p>
+          </div>
+          <app-confirm-button [question]="'certificate.deleteConfirm' | t" [name]="c.volunteer" [disabled]="action.pending()" (confirmed)="remove(c)" />
+        </li>
+      } @empty {
+        <li class="card text-muted">{{ 'certificate.none' | t }}</li>
+      }
+    </ul>
+  }
+</div>

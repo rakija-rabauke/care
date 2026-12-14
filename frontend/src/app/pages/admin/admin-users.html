@@ -1,0 +1,94 @@
+<div class="container page stack">
+  <div class="page-head">
+    <h1 class="display" tabindex="-1">{{ 'admin.users' | t }}</h1>
+    <p class="text-l text-muted">{{ 'admin.usersIntro' | t }}</p>
+  </div>
+
+  <div class="card stack" role="search">
+    <app-text-field fieldId="user-search" type="search" icon="search" autocomplete="off" [label]="'admin.search' | t" [(value)]="search" />
+    <fieldset>
+      <legend class="field__label">{{ 'admin.status' | t }}</legend>
+      <ul class="chip-group">
+        @for (f of filters; track f.value) {
+          <li><button type="button" class="chip" [attr.aria-pressed]="filter() === f.value" (click)="filter.set(f.value)">{{ f.key | t }}</button></li>
+        }
+      </ul>
+    </fieldset>
+  </div>
+
+  <div role="status">
+    @if (status(); as text) {
+      <p class="verified"><app-icon name="check" [size]="20" />{{ text }}</p>
+    }
+  </div>
+  @if (failed()) {
+    <p class="field__error" role="alert"><app-icon name="alert" [size]="22" />{{ 'admin.failed' | t }}</p>
+  }
+
+  @if (loadFailed()) {
+    <p class="field__error" role="alert"><app-icon name="alert" [size]="22" />{{ 'admin.loadFailed' | t }}</p>
+    <button type="button" class="btn btn--secondary start-self" (click)="load()">{{ 'admin.retry' | t }}</button>
+  } @else if (!loaded()) {
+    <p class="text-muted">{{ 'common.loading' | t }}</p>
+  } @else {
+    <p class="text-muted" aria-live="polite">
+      @switch (users().length) {
+        @case (0) { {{ 'admin.noUsers' | t }} }
+        @case (1) { {{ 'admin.count1' | t }} }
+        @default { {{ 'admin.count' | t: { count: users().length } }} }
+      }
+    </p>
+    <ul class="list-reset stack stack--s">
+      @for (u of users(); track u.id) {
+        <li class="card admin-row">
+          <span class="avatar" aria-hidden="true">{{ initials(u.fullName) }}</span>
+          <div class="admin-row__main">
+            <h2 class="admin-row__title">{{ u.fullName }}</h2>
+            <p class="admin-row__text">{{ u.email }}</p>
+            <p class="caption text-muted">{{ 'role.' + u.role | t }} · {{ 'admin.since' | t: { date: date(u.createdAt) } }}</p>
+            @if (u.role === 'volunteer') {
+              @for (c of u.certificates; track c.id) {
+                <p class="verified"><app-icon name="award" [size]="20" />{{ 'admin.certificate' | t: { title: c.title, date: date(c.completedOn), organisation: c.organisation } }}</p>
+              } @empty {
+                <p class="caption text-muted">{{ 'admin.noCertificate' | t }}</p>
+              }
+            }
+            @if (!u.approved) {
+              <p class="tag"><app-icon name="clock" [size]="18" />{{ 'admin.pending' | t }}</p>
+            }
+            @if (u.blocked) {
+              <p class="tag admin-blocked"><app-icon name="alert" [size]="18" />{{ 'admin.blocked' | t }}</p>
+            }
+          </div>
+          @if (u.id === auth.user()?.id) {
+            <p class="tag">{{ 'admin.you' | t }}</p>
+          } @else if (confirming() === u.id) {
+            <div class="admin-confirm" role="group" [attr.aria-labelledby]="'confirm-' + u.id">
+              <p [id]="'confirm-' + u.id" tabindex="-1"><strong>{{ 'admin.blockConfirm' | t: { name: u.fullName } }}</strong></p>
+              <div class="btn-row">
+                <button type="button" class="btn btn--secondary" (click)="cancel(u)">{{ 'common.cancel' | t }}</button>
+                <button type="button" class="btn admin-danger" [disabled]="pending()" (click)="setBlocked(u, true)">{{ 'admin.blockYes' | t }}</button>
+              </div>
+            </div>
+          } @else {
+            <div class="btn-row">
+              @if (!u.approved) {
+                <button type="button" class="btn btn--primary" [disabled]="pending()" (click)="approve(u)">
+                  <app-icon name="check" />{{ 'admin.approve' | t }}<span class="sr-only">: {{ u.fullName }}</span>
+                </button>
+              }
+              @if (canWrite(u)) {
+                <a class="btn btn--secondary" [routerLink]="['/admin/messages', u.id]">
+                  <app-icon name="chat" />{{ 'admin.write' | t }}<span class="sr-only">: {{ u.fullName }}</span>
+                </a>
+              }
+              <button type="button" class="btn btn--secondary" [id]="'toggle-' + u.id" [disabled]="pending()" (click)="u.blocked ? setBlocked(u, false) : ask(u)">
+                {{ (u.blocked ? 'admin.unblock' : 'admin.block') | t }}<span class="sr-only">: {{ u.fullName }}</span>
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</div>

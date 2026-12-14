@@ -3,8 +3,12 @@ import { CARED_PERSONS, CONVERSATIONS, CaredPerson, Conversation, HELPERS, HelpR
 import {BadgeGroup, HOUR_BASE_MILESTONES, VISIT_BASE_MILESTONES, buildBadgeGroup, durationHours} from './badges';
 import {HELP_TYPES} from './help-types';
 import {Auth} from './auth';
+import {initials, messageTime, toIso} from './format';
+import {I18n} from './i18n/i18n';
+import {Support} from './support';
 
 const VOLUNTEER_ID = 'isabella';
+export const TEAM_CONVERSATION = 'team';
 /** Map position for requests of persons without coordinates */
 const DEFAULT_AREA: [number, number] = [48.3115, 14.2865];
 
@@ -13,9 +17,11 @@ const byDate = (a: HelpRequest, b: HelpRequest) => (a.date + a.start).localeComp
 @Injectable({providedIn: 'root'})
 export class Data {
   private readonly auth = inject(Auth);
+  private readonly i18n = inject(I18n);
+  private readonly support = inject(Support);
   readonly role = computed<Role>(() => {
     const role = this.auth.user()?.role;
-    return !role || role === 'organisation' ? 'relative' : role;
+    return !role || role === 'organisation' || role === 'admin' ? 'relative' : role;
   });
   readonly user = computed<UserProfile>(() => {
     const me = this.auth.user();
@@ -24,10 +30,7 @@ export class Data {
     return {
       firstName: names[0] ?? '',
       fullName,
-      initials: [names[0], names.length > 1 ? names.at(-1) : '']
-        .map((n) => n?.charAt(0) ?? '')
-        .join('')
-        .toUpperCase(),
+      initials: initials(fullName),
       email: me?.email ?? '',
       phone: '', // not returned by /api/me yet
       district: ''
@@ -39,7 +42,27 @@ export class Data {
 
   readonly helpers: Helper[] = HELPERS;
   readonly requests = signal<HelpRequest[]>(structuredClone(REQUESTS));
-  readonly conversations = signal<Conversation[]>(structuredClone(CONVERSATIONS));
+  private readonly mockConversations = signal<Conversation[]>(structuredClone(CONVERSATIONS));
+  private readonly teamConversation = computed<Conversation>(() => {
+    const messages = this.support.messages();
+    const last = messages.at(-1);
+    return {
+      id: TEAM_CONVERSATION,
+      name: 'C.A.R.E. Team',
+      initials: 'CA',
+      helperId: null,
+      requestId: null,
+      unread: this.support.unread(),
+      lastDate: last ? toIso(new Date(last.sentAt)) : '',
+      messages: messages.map((m) => ({
+        fromMe: !m.fromTeam,
+        author: m.fromTeam ? 'C.A.R.E. Team' : this.user().firstName,
+        time: messageTime(m.sentAt, this.i18n.locale()),
+        text: m.text,
+      })),
+    };
+  });
+  readonly conversations = computed(() => [...this.mockConversations(), this.teamConversation()]);
   readonly ratedVisits = signal<number[]>([]);
 
   readonly visitsOfUser = computed(() => {
@@ -166,9 +189,11 @@ export class Data {
     return this.conversations().find((c) => c.id === id);
   }
 
-  sendMessage(conversationId: string, text: string): void {
+  /** Rejects if the message could not be sent */
+  async sendMessage(conversationId: string, text: string): Promise<void> {
+    if (conversationId === TEAM_CONVERSATION) return this.support.send(text);
     const time = new Intl.DateTimeFormat('de-AT', {hour: '2-digit', minute: '2-digit'}).format(new Date());
-    this.conversations.update((list) =>
+    this.mockConversations.update((list) =>
       list.map((c) =>
         c.id === conversationId
           ? {...c, messages: [...c.messages, {fromMe: true, author: this.user().firstName, time, text}]}
@@ -178,7 +203,11 @@ export class Data {
   }
 
   markRead(conversationId: string): void {
-    this.conversations.update((list) => list.map((c) => (c.id === conversationId && c.unread ? {...c, unread: 0} : c)));
+    if (conversationId === TEAM_CONVERSATION) {
+      void this.support.markRead();
+      return;
+    }
+    this.mockConversations.update((list) => list.map((c) => (c.id === conversationId && c.unread ? {...c, unread: 0} : c)));
   }
 
   helper(id: string | null): Helper | undefined {

@@ -47,9 +47,12 @@
         <h1 class="display" tabindex="-1">{{ 'start.greeting' | t: { name: data.user().firstName } }}</h1>
         <p class="text-l text-muted">{{ 'start.todayVolunteer' | t: { date: today() } }}</p>
         <div class="btn-row">
-          <a routerLink="/nearby" class="btn btn--primary">
-            <app-icon name="pin" />{{ 'start.nearby' | t: { count: data.openNearby().length } }}
-          </a>
+          @if (auth.approved()) {
+            <a routerLink="/nearby" class="btn btn--primary">
+              <app-icon name="pin" />{{ 'start.nearby' | t: { count: data.openNearby().length } }}
+            </a>
+          }
+          <a routerLink="/activities" class="btn btn--secondary"><app-icon name="users" />{{ 'activity.title' | t }}</a>
         </div>
         <section class="stack stack--s" aria-labelledby="my-visits">
           <h2 id="my-visits">{{ 'start.myVisits' | t }}</h2>
@@ -75,7 +78,12 @@
         </section>
         <section class="card stack stack--s">
           <h2 class="start__side-title">{{ 'start.training' | t }}</h2>
-          <p class="verified"><app-icon name="shield" [size]="20" />{{ 'start.trainingDone' | t }}</p>
+          @if (auth.approved()) {
+            <p class="verified"><app-icon name="shield" [size]="20" />{{ 'start.trainingDone' | t }}</p>
+          } @else {
+            <p class="meta"><app-icon name="clock" [size]="20" />{{ 'start.notApproved' | t }}</p>
+          }
+          <a routerLink="/training" class="link">{{ 'start.toTraining' | t }}</a>
           <a routerLink="/help" class="link">{{ 'start.tips' | t }}</a>
         </section>
       </aside>
@@ -93,6 +101,7 @@
           <a routerLink="/requests" class="btn btn--secondary only-desktop-inline">
             <app-icon name="clipboard" />{{ 'start.myRequests' | t }}
           </a>
+          <a routerLink="/activities" class="btn btn--secondary"><app-icon name="users" />{{ 'activity.title' | t }}</a>
         </div>
 
         <section class="stack stack--s" aria-labelledby="next-visits">

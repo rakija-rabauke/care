@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Auth } from '../../core/auth';
 import { Data } from '../../core/data';
 import { dateLong, nameList } from '../../core/format';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
@@ -15,6 +16,7 @@ import { VisitCard } from '../../shared/visit-card/visit-card';
   styleUrl: './start.scss',
 })
 export class Start {
+  protected readonly auth = inject(Auth);
   protected readonly data = inject(Data);
   private readonly i18n = inject(I18n);
 

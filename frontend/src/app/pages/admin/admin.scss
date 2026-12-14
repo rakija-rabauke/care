@@ -1,0 +1,36 @@
+@use '../../../styles/tokens' as *;
+
+.admin-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+.admin-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.admin-row__title {
+  font-size: var(--fs-h3);
+}
+.admin-row__text {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.admin-blocked {
+  background: var(--color-error-tint);
+  color: var(--color-error);
+}
+.admin-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.admin-danger {
+  border-color: var(--color-error);
+  background: var(--color-error);
+  color: #fff;
+}

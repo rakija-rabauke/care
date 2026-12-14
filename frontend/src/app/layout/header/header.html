@@ -8,7 +8,7 @@
 
     @if (items().length && !formExit()) {
       <nav id="main-nav" class="header__nav" [class.is-open]="menuOpen()" [attr.aria-label]="'nav.label' | t">
-        <ul class="header__list">
+        <ul class="header__list" [class.header__list--compact]="items().length > 5">
           @for (item of items(); track item.path) {
             <li>
               <a
@@ -23,8 +23,8 @@
                 <span class="header__link-text">
                   <span>
                     {{ item.key | t }}
-                    @if (item.path === '/messages' && data.unreadMessages()) {
-                      <span class="count-badge">{{ data.unreadMessages() }}<span class="sr-only"> {{ 'nav.unread' | t }}</span></span>
+                    @if (unread(item.path); as count) {
+                      <span class="count-badge">{{ count }}<span class="sr-only"> {{ 'nav.unread' | t }}</span></span>
                     }
                   </span>
                   @if (rla.isActive) {

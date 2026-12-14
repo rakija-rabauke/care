@@ -8,7 +8,7 @@ export const VOLUNTEER_DE = {
   'start.points': '{points} Punkte · {visits} Besuche',
   'start.thanks': 'Danke für Ihre Hilfe in der Nachbarschaft!',
   'start.training': 'Ihre Schulung',
-  'start.trainingDone': 'Ausweis geprüft · Demenz-Schulung abgeschlossen',
+  'start.trainingDone': 'Ihr Konto ist geprüft und freigegeben',
   'start.tips': 'Tipps für Besuche bei Menschen mit Demenz',
 
   'nearby.title': 'Anfragen in Ihrer Nähe',
@@ -57,7 +57,7 @@ export const VOLUNTEER_EN: Record<keyof typeof VOLUNTEER_DE, string> = {
   'start.points': '{points} points · {visits} visits',
   'start.thanks': 'Thank you for helping in your neighbourhood!',
   'start.training': 'Your training',
-  'start.trainingDone': 'ID checked · dementia training completed',
+  'start.trainingDone': 'Your account is checked and approved',
   'start.tips': 'Tips for visiting people with dementia',
 
   'nearby.title': 'Requests near you',
