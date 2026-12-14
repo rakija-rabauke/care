@@ -32,6 +32,12 @@ import { StatusBadge } from '../status-badge/status-badge';
             {{ 'visit.time' | t: { start: visit().start, end: visit().end } }}
           </span>
         </p>
+        @if (showPerson()) {
+          <p class="visit__meta">
+            <app-icon name="heart" [size]="18" />
+            {{ 'visit.for' | t: { name: visit().forPerson } }}
+          </p>
+        }
         <p class="visit__meta">
           <app-icon name="user" [size]="18" />
           @if (asVolunteer()) {
@@ -105,6 +111,8 @@ export class VisitCard {
   readonly link = input<(string | number)[] | null>(null);
 
   protected readonly asVolunteer = computed(() => this.data.role() === 'volunteer');
+  /** Relatives who care for several persons need to see whom the visit is for */
+  protected readonly showPerson = computed(() => this.data.caresFor().length > 1);
   protected readonly helperName = computed(() => this.data.helper(this.visit().helperId)?.name ?? null);
   protected readonly day = computed(() => Number(this.visit().date.slice(8)));
   protected readonly weekday = computed(() => weekdayShort(this.visit().date, this.i18n.locale()));

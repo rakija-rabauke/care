@@ -6,10 +6,11 @@ import { Role } from '../../core/mock-data';
 import { FontSize, Notifications, Settings } from '../../core/settings';
 import { Icon } from '../../shared/icon/icon';
 import { ToggleSwitch } from '../../shared/toggle-switch/toggle-switch';
+import { CaredPersons } from './cared-persons';
 
 @Component({
   selector: 'app-profile',
-  imports: [RouterLink, Icon, ToggleSwitch, TranslatePipe],
+  imports: [RouterLink, CaredPersons, Icon, ToggleSwitch, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.html',
 })

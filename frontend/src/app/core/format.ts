@@ -24,6 +24,9 @@ export const dateShort = (iso: string, locale: string): string =>
 export const weekdayShort = (iso: string, locale: string): string =>
   new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(toDate(iso)).replace('.', '').slice(0, 2);
 
+export const nameList = (names: string[], locale: string): string =>
+  new Intl.ListFormat(locale, { type: 'conjunction' }).format(names);
+
 export const isTime = (value: string): boolean => /^([01]?\d|2[0-3]):[0-5]\d$/.test(value.trim());
 
 export const normalizeTime = (value: string): string => value.trim().padStart(5, '0');

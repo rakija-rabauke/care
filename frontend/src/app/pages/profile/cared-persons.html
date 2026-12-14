@@ -1,0 +1,54 @@
+<section class="card stack stack--s" aria-labelledby="cares-for">
+  <h2 id="cares-for">{{ 'profile.caresFor' | t }}</h2>
+  <p class="caption text-muted">{{ 'profile.proxy' | t }}</p>
+  <ul class="list-reset stack stack--s">
+    @for (p of data.caresFor(); track p.id) {
+      <li class="meta">
+        <span class="avatar avatar--l" aria-hidden="true">{{ p.name[0] }}</span>
+        <span>
+          <strong class="text-l">{{ p.name }}</strong><br />
+          <span class="caption text-muted">{{ 'relation.' + p.relation | t }}</span><br />
+          <span class="caption text-muted">{{ p.address }}</span>
+        </span>
+      </li>
+    }
+  </ul>
+
+  <div role="status">
+    @if (savedName(); as name) {
+      <p class="verified"><app-icon name="check" [size]="20" />{{ 'person.saved' | t: { name } }}</p>
+    }
+  </div>
+
+  @if (formOpen()) {
+    <form class="stack" novalidate aria-labelledby="person-form-title" (submit)="save($event)">
+      <h3 id="person-form-title">{{ 'person.new' | t }}</h3>
+      <app-text-field fieldId="person-name" autocomplete="off" [label]="'person.name' | t" [hint]="'person.nameHint' | t" [error]="error('name')" [(value)]="name" />
+      <div class="field" [class.field--error]="error('relation')">
+        <label class="field__label" for="person-relation">{{ 'person.relation' | t }}</label>
+        <select
+          id="person-relation"
+          [attr.aria-describedby]="error('relation') ? 'person-relation-error' : null"
+          [attr.aria-invalid]="error('relation') ? true : null"
+          (change)="relation.set($any($event.target).value)"
+        >
+          <option value="">{{ 'person.choose' | t }}</option>
+          @for (r of relations; track r) {
+            <option [value]="r">{{ 'relation.' + r | t }}</option>
+          }
+        </select>
+        @if (error('relation'); as msg) {
+          <p class="field__error" id="person-relation-error"><app-icon name="alert" [size]="22" />{{ msg }}</p>
+        }
+      </div>
+      <app-text-field fieldId="person-address" icon="pin" autocomplete="off" [label]="'person.address' | t" [hint]="'person.addressHint' | t" [error]="error('address')" [(value)]="address" />
+      <app-text-field fieldId="person-district" autocomplete="off" [label]="'person.district' | t" [hint]="'person.districtHint' | t" [error]="error('district')" [(value)]="district" />
+      <div class="actions">
+        <button type="button" class="btn btn--secondary" (click)="close()">{{ 'common.cancel' | t }}</button>
+        <button type="submit" class="btn btn--primary"><app-icon name="check" />{{ 'person.save' | t }}</button>
+      </div>
+    </form>
+  } @else {
+    <button type="button" id="person-add" class="btn btn--secondary start-self" (click)="open()"><app-icon name="plus" />{{ 'person.add' | t }}</button>
+  }
+</section>

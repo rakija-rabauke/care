@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Data } from '../../core/data';
-import { dateLong } from '../../core/format';
+import { dateLong, nameList } from '../../core/format';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { TODAY } from '../../core/mock-data';
 import { Icon } from '../../shared/icon/icon';
@@ -19,11 +19,12 @@ export class Start {
   private readonly i18n = inject(I18n);
 
   protected readonly today = computed(() => dateLong(TODAY, this.i18n.locale()));
-  protected readonly caresFor = computed(() => this.data.user().caresFor);
-  protected readonly person = computed(() => {
-    const person = this.caresFor();
-    return person ? `${person.name} (${this.i18n.t(`relation.${person.relation}`)})` : '';
-  });
+  protected readonly personNames = computed(() =>
+    nameList(this.data.caresFor().map((p) => p.name), this.i18n.locale()),
+  );
+  protected readonly personsWithRelation = computed(() =>
+    nameList(this.data.caresFor().map((p) => `${p.name} (${this.i18n.t(`relation.${p.relation}`)})`), this.i18n.locale()),
+  );
   protected readonly nextVisits = computed(() => this.data.upcoming().slice(0, 4));
 
   // Person with dementia

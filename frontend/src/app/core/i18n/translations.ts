@@ -58,6 +58,7 @@ export const DE = {
   'visit.time': '{start} – {end} Uhr',
   'visit.nobody': 'Noch niemand zugesagt',
   'visit.comes': '{name} kommt',
+  'visit.for': 'Für {name}',
 
   'relation.mother': 'Mutter',
   'relation.father': 'Vater',
@@ -81,7 +82,7 @@ export const DE = {
   'common.updated': 'Zuletzt geändert am {date}',
   'start.next': 'Nächste Besuche bei {person}',
   'start.allDates': 'Alle Termine im Kalender',
-  'start.editPerson': 'Profil von {person} bearbeiten',
+  'start.managePersons': 'Personen verwalten',
   'start.overview': 'Übersicht',
   'start.newMessage': 'Neue Nachricht',
   'start.toMessages': 'Zu den Nachrichten',
@@ -165,6 +166,7 @@ export const EN: Record<TranslationKey, string> = {
   'visit.time': '{start} – {end}',
   'visit.nobody': 'No one has accepted yet',
   'visit.comes': '{name} is coming',
+  'visit.for': 'For {name}',
 
   'relation.mother': 'mother',
   'relation.father': 'father',
@@ -188,7 +190,7 @@ export const EN: Record<TranslationKey, string> = {
   'common.updated': 'Last changed on {date}',
   'start.next': 'Next visits for {person}',
   'start.allDates': 'All dates in the calendar',
-  'start.editPerson': 'Edit profile of {person}',
+  'start.managePersons': 'Manage persons',
   'start.overview': 'Overview',
   'start.newMessage': 'New message',
   'start.toMessages': 'Go to messages',

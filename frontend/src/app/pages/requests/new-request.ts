@@ -38,7 +38,12 @@ export class NewRequest {
   protected readonly note = signal('');
   protected readonly destination = signal('');
 
-  protected readonly person = computed(() => this.data.user().caresFor ?? null);
+  protected readonly persons = this.data.caresFor;
+  protected readonly personId = signal<number | null>(null);
+  protected readonly person = computed(() => {
+    const persons = this.persons();
+    return persons.length === 1 ? persons[0] : (persons.find((p) => p.id === this.personId()) ?? null);
+  });
 
   readonly helper = input<string>();
   protected readonly invitedHelper = computed(() => this.data.helper(this.helper() ?? null));
@@ -51,6 +56,7 @@ export class NewRequest {
   private readonly errors = computed(() => {
     const e: Record<string, string> = {};
     if (this.step() === 1 && !this.type()) e['type'] = this.i18n.t('wizard.errType');
+    if (this.step() === 1 && this.persons().length > 1 && !this.person()) e['person'] = this.i18n.t('wizard.errPerson');
     if (this.step() === 2) {
       if (!this.title().trim()) e['title'] = this.i18n.t('wizard.errTitle');
       if (this.type() === 'escort' && !this.destination().trim()) e['destination'] = this.i18n.t('wizard.errDestination');

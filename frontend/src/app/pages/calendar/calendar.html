@@ -2,8 +2,8 @@
   <div class="cal-head">
     <div class="page-head">
       <h1 class="display" tabindex="-1">{{ 'page.calendar' | t }}</h1>
-      @if (data.user().caresFor; as c) {
-        <p class="text-l text-muted">{{ 'calendar.for' | t: { person: c.name } }}</p>
+      @if (personNames(); as names) {
+        <p class="text-l text-muted">{{ 'calendar.for' | t: { person: names } }}</p>
       }
     </div>
     @if (!simple()) {
@@ -17,6 +17,18 @@
       </div>
     }
   </div>
+
+  @if (data.caresFor().length > 1) {
+    <fieldset>
+      <legend class="field__label">{{ 'calendar.filter' | t }}</legend>
+      <ul class="chip-group">
+        <li><button type="button" class="chip" [attr.aria-pressed]="!person()" (click)="personId.set(null)">{{ 'calendar.filterAll' | t }}</button></li>
+        @for (p of data.caresFor(); track p.id) {
+          <li><button type="button" class="chip" [attr.aria-pressed]="person()?.id === p.id" (click)="personId.set(p.id)">{{ p.name }}</button></li>
+        }
+      </ul>
+    </fieldset>
+  }
 
   <div class="cal-nav">
     <button type="button" class="btn btn--secondary cal-nav__btn" (click)="changeMonth(-1)">
@@ -48,7 +60,7 @@
         </ul>
       </section>
     } @empty {
-      <p class="card text-muted">{{ 'calendar.empty' | t }}</p>
+      <p class="card text-muted">{{ person() ? ('calendar.emptyFor' | t: { person: person()!.name }) : ('calendar.empty' | t) }}</p>
     }
   } @else {
     <div class="cal-scroll">
@@ -74,7 +86,7 @@
                   @for (v of day.visits; track v.id) {
                     <a class="cal-event" [class.is-open]="v.helperId === null" [routerLink]="link(v)">
                       <app-icon [name]="v.helperId === null ? 'clock' : 'check'" [size]="16" />
-                      <span><strong>{{ v.start }}</strong> {{ v.title }}</span>
+                      <span><strong>{{ v.start }}</strong> {{ v.title }}@if (data.caresFor().length > 1) { ({{ 'visit.for' | t: { name: v.forPerson } }})}</span>
                     </a>
                   }
                 </td>

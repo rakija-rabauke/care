@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Data } from '../../core/data';
-import { dateLong, monthYear, toDate, toIso } from '../../core/format';
+import { dateLong, monthYear, nameList, toDate, toIso } from '../../core/format';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { HelpRequest, TODAY } from '../../core/mock-data';
 import { Icon } from '../../shared/icon/icon';
@@ -28,6 +28,12 @@ export class Calendar {
   private readonly i18n = inject(I18n);
   protected readonly today = TODAY;
 
+  /** Filter by cared person, null = all */
+  protected readonly personId = signal<number | null>(null);
+  protected readonly person = computed(() => this.data.caresFor().find((p) => p.id === this.personId()));
+  protected readonly personNames = computed(
+    () => this.person()?.name ?? nameList(this.data.caresFor().map((p) => p.name), this.i18n.locale()),
+  );
   protected readonly simple = computed(() => this.data.role() === 'self');
   protected readonly view = signal<View>(
     this.data.role() !== 'self' && typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'month' : 'list',
@@ -38,10 +44,15 @@ export class Calendar {
   protected readonly prevName = computed(() => this.monthName(-1));
   protected readonly nextName = computed(() => this.monthName(1));
 
+  private readonly visits = computed(() => {
+    const person = this.person();
+    return this.data.visitsOfUser().filter((v) => !person || v.forPerson === person.name);
+  });
+
   private readonly visitsInMonth = computed(() => {
     const m = this.month();
     const prefix = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`;
-    return this.data.visitsOfUser().filter((v) => v.date.startsWith(prefix));
+    return this.visits().filter((v) => v.date.startsWith(prefix));
   });
 
   /** List view: one group per day that has visits. */
@@ -67,7 +78,7 @@ export class Calendar {
           iso,
           day: cursor.getDate(),
           inMonth: cursor.getMonth() === m.getMonth(),
-          visits: this.data.visitsOfUser().filter((v) => v.date === iso),
+          visits: this.visits().filter((v) => v.date === iso),
         });
         cursor.setDate(cursor.getDate() + 1);
       }
