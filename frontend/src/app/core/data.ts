@@ -1,8 +1,10 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
-import { CONVERSATIONS, CaredPerson, Conversation, HELPERS, HelpRequest, Helper, REQUESTS, Role, TODAY, USERS } from './mock-data';
+import { CARED_PERSONS, CONVERSATIONS, CaredPerson, Conversation, HELPERS, HelpRequest, Helper, REQUESTS, Role, TODAY, USERS } from './mock-data';
 
 const VOLUNTEER_ID = 'isabella';
 const ROLE_KEY = 'care-role';
+/** Map position for requests of persons without coordinates */
+const DEFAULT_AREA: [number, number] = [48.3115, 14.2865];
 
 function readRole(): Role {
   try {
@@ -19,6 +21,9 @@ const byDate = (a: HelpRequest, b: HelpRequest) => (a.date + a.start).localeComp
 export class Data {
   readonly role = signal<Role>(readRole());
   readonly user = computed(() => USERS[this.role()]);
+
+  private readonly caredPersons = signal<CaredPerson[]>(structuredClone(CARED_PERSONS));
+  readonly caresFor = computed(() => (this.role() === 'relative' ? this.caredPersons() : []));
 
   readonly helpers: Helper[] = HELPERS;
   readonly requests = signal<HelpRequest[]>(structuredClone(REQUESTS));
@@ -59,6 +64,10 @@ export class Data {
     this.role.set(role);
   }
 
+  addCaredPerson(person: Omit<CaredPerson, 'id' | 'area'>): void {
+    this.caredPersons.update((list) => [...list, { ...person, id: Math.max(0, ...list.map((p) => p.id)) + 1 }]);
+  }
+
   createRequest(
     input: Pick<HelpRequest, 'type' | 'title' | 'date' | 'start' | 'end' | 'note' | 'destination'> & { person: CaredPerson },
   ): number {
@@ -72,14 +81,14 @@ export class Data {
         id,
         forPerson: person.name,
         requester: user.fullName,
-        district: user.district,
+        district: person.district,
         distanceKm: 0,
         address: person.address,
         helperId: null,
         status: 'open',
         ownedByMe: true,
         invited: [],
-        area: [48.3115, 14.2865],
+        area: person.area ?? DEFAULT_AREA,
         createdAt: nowIso(),
       },
     ]);

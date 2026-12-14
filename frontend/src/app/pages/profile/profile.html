@@ -17,18 +17,8 @@
         <a routerLink="/contact" class="link"><app-icon name="settings" [size]="22" />{{ 'profile.editData' | t }}</a>
       </section>
 
-      @if (data.user().caresFor; as p) {
-        <section class="card stack stack--s" aria-labelledby="cares-for">
-          <h2 id="cares-for">{{ 'profile.caresFor' | t }}</h2>
-          <p class="caption text-muted">{{ 'profile.proxy' | t }}</p>
-          <p class="meta">
-            <span class="avatar avatar--l" aria-hidden="true">{{ p.name[0] }}</span>
-            <span>
-              <strong class="text-l">{{ p.name }}</strong><br />
-              <span class="caption text-muted">{{ 'relation.' + p.relation | t }}</span>
-            </span>
-          </p>
-        </section>
+      @if (data.role() === 'relative') {
+        <app-cared-persons />
       }
 
       @if (data.role() === 'volunteer') {

@@ -84,7 +84,7 @@
     <div class="with-sidebar">
       <div class="stack">
         <h1 class="display" tabindex="-1">{{ 'start.greeting' | t: { name: data.user().firstName } }}</h1>
-        <p class="text-l text-muted">{{ 'start.today' | t: { date: today(), person: person() } }}</p>
+        <p class="text-l text-muted">{{ 'start.today' | t: { date: today(), person: personsWithRelation() } }}</p>
 
         <div class="btn-row">
           <a routerLink="/requests/new" class="btn btn--primary"><app-icon name="plus" />{{ 'start.request' | t }}</a>
@@ -94,7 +94,7 @@
         </div>
 
         <section class="stack stack--s" aria-labelledby="next-visits">
-          <h2 id="next-visits">{{ 'start.next' | t: { person: caresFor()?.name ?? '' } }}</h2>
+          <h2 id="next-visits">{{ 'start.next' | t: { person: personNames() } }}</h2>
           <ul class="list-reset grid">
             @for (visit of nextVisits(); track visit.id) {
               <li><app-visit-card [visit]="visit" [link]="['/requests', visit.id]" /></li>
@@ -109,15 +109,20 @@
 
       <aside class="stack" [attr.aria-label]="'start.overview' | t">
         <section class="card stack stack--s">
-          <div class="meta start__person">
-            <span class="avatar avatar--l" aria-hidden="true">{{ caresFor()?.name?.charAt(0) }}</span>
-            <div>
-              <h2 class="start__side-title">{{ person() }}</h2>
-              <p class="caption text-muted">{{ data.user().district }}</p>
-            </div>
-          </div>
+          <h2 class="start__side-title">{{ 'profile.caresFor' | t }}</h2>
+          <ul class="list-reset stack stack--s">
+            @for (p of data.caresFor(); track p.id) {
+              <li class="meta start__person">
+                <span class="avatar" aria-hidden="true">{{ p.name[0] }}</span>
+                <div>
+                  <p><strong>{{ p.name }}</strong> ({{ 'relation.' + p.relation | t }})</p>
+                  <p class="caption text-muted">{{ p.district }}</p>
+                </div>
+              </li>
+            }
+          </ul>
           <a routerLink="/profile" class="btn btn--secondary btn--block">
-            <app-icon name="user" />{{ 'start.editPerson' | t: { person: caresFor()?.name ?? '' } }}
+            <app-icon name="users" />{{ 'start.managePersons' | t }}
           </a>
         </section>
 

@@ -9,9 +9,12 @@ export type DayPart = 'morning' | 'afternoon' | 'evening';
 export type Relation = 'mother' | 'father' | 'partner' | 'grandparent' | 'neighbour' | 'other';
 
 export interface CaredPerson {
+  id: number;
   name: string;
   relation: Relation;
   address: string;
+  district: string;
+  area?: [number, number];
 }
 
 export const TODAY = '2026-12-14';
@@ -78,7 +81,6 @@ export interface UserProfile {
   email: string;
   phone: string;
   district: string;
-  caresFor?: CaredPerson;
   points?: number;
   visits?: number;
   familyName?: string;
@@ -93,7 +95,6 @@ export const USERS: Record<Role, UserProfile> = {
     email: 'james.s@beispiel.at',
     phone: '0660 123 45 67',
     district: 'Linz-Urfahr',
-    caresFor: { name: 'Eva', relation: 'mother', address: 'Hauptstraße 12, 4040 Linz' },
   },
   volunteer: {
     firstName: 'Isabella',
@@ -116,6 +117,11 @@ export const USERS: Record<Role, UserProfile> = {
     familyPhone: '0660 765 43 21',
   },
 };
+
+export const CARED_PERSONS: CaredPerson[] = [
+  { id: 1, name: 'Eva', relation: 'mother', address: 'Hauptstraße 12, 4040 Linz', district: 'Linz-Urfahr', area: [48.3115, 14.2865] },
+  { id: 2, name: 'Josef', relation: 'father', address: 'Wiener Straße 48, 4020 Linz', district: 'Linz-Bulgariplatz', area: [48.2895, 14.3035] },
+];
 
 export const HELPERS: Helper[] = [
   {
@@ -164,6 +170,7 @@ export const HELPERS: Helper[] = [
 ];
 
 const EVA = { forPerson: 'Eva', requester: 'James S.', district: 'Linz-Urfahr', address: 'Hauptstraße 12, 4040 Linz', ownedByMe: true, invited: [], area: [48.3115, 14.2865] as [number, number] };
+const JOSEF = { forPerson: 'Josef', requester: 'James S.', district: 'Linz-Bulgariplatz', address: 'Wiener Straße 48, 4020 Linz', ownedByMe: true, invited: [], area: [48.2895, 14.3035] as [number, number] };
 
 export const REQUESTS: HelpRequest[] = [
   { ...EVA, id: 1, createdAt: '2026-12-08T09:12', updatedAt: '2026-12-08T18:40', type: 'company', title: 'Brettspielabend mit Eva', date: '2026-12-17', start: '17:00', end: '20:00', distanceKm: 1.2, note: 'Eva spielt gern Brettspiele und erzählt gern vom Backen.', helperId: 'isabella', status: 'confirmed' },
@@ -171,6 +178,8 @@ export const REQUESTS: HelpRequest[] = [
   { ...EVA, id: 3, createdAt: '2026-12-05T16:05', updatedAt: '2026-12-06T10:20', type: 'escort', title: 'Begleitung zur Hausärztin', date: '2026-12-22', start: '09:30', end: '11:00', distanceKm: 1.2, destination: 'Praxis Dr. Huber, Hauptplatz 5, 4020 Linz', note: 'Termin bei Dr. Huber um 10:00 Uhr.', helperId: 'thomas', status: 'confirmed' },
   { ...EVA, id: 4, createdAt: '2026-12-09T11:45', updatedAt: '2026-12-10T08:15', type: 'company', title: 'Kaffee und Kartenspiel', date: '2026-12-24', start: '15:00', end: '17:00', distanceKm: 1.2, note: '', helperId: 'isabella', status: 'confirmed' },
   { ...EVA, id: 5, createdAt: '2026-12-01T14:00', updatedAt: '2026-12-02T09:30', type: 'company', title: 'Brettspielabend im Dezember', date: '2026-12-10', start: '17:00', end: '19:00', distanceKm: 1.2, note: '', helperId: 'isabella', status: 'done' },
+  { ...JOSEF, id: 6, createdAt: '2026-12-10T10:20', updatedAt: '2026-12-11T09:00', type: 'everyday', title: 'Gemeinsam einkaufen', date: '2026-12-18', start: '09:00', end: '10:30', distanceKm: 2.6, note: 'Josef hat eine Einkaufsliste vorbereitet.', helperId: 'thomas', status: 'confirmed' },
+  { ...JOSEF, id: 7, createdAt: '2026-12-12T15:10', type: 'company', title: 'Schach spielen', date: '2026-12-21', start: '14:00', end: '16:00', distanceKm: 2.6, note: 'Josef spielt seit vielen Jahren Schach.', helperId: null, status: 'open' },
   { id: 10, createdAt: '2026-12-13T19:20', type: 'escort', title: 'Zum Kartenabend ins Gemeindezentrum', destination: 'Gemeindezentrum Urfahr, Hauptstraße 1, 4040 Linz', date: '2026-12-14', start: '18:00', end: '20:00', forPerson: 'Franz', requester: 'Anna F.', district: 'Linz-Urfahr', distanceKm: 0.6, address: 'Leonfeldner Straße 5, 4040 Linz', note: 'Franz möchte nicht allein gehen. Bitte bei der Haustür abholen.', helperId: null, status: 'urgent', ownedByMe: false, invited: [], area: [48.3165, 14.2795] },
   { id: 11, createdAt: '2026-12-11T10:05', type: 'everyday', title: 'Einkauf beim Supermarkt', date: '2026-12-21', start: '09:00', end: '10:00', forPerson: 'Helga', requester: 'Walter B.', district: 'Linz-Urfahr', distanceKm: 1.9, address: 'Rudolfstraße 40, 4040 Linz', note: 'Die Einkaufsliste liegt bereit.', helperId: null, status: 'open', ownedByMe: false, invited: [], area: [48.3075, 14.2725] },
   { id: 20, createdAt: '2026-12-07T13:00', updatedAt: '2026-12-07T17:45', type: 'company', title: 'Karten spielen', date: '2026-12-14', start: '17:00', end: '19:00', forPerson: 'Maria', requester: 'Peter K.', district: 'Linz-Urfahr', distanceKm: 0.9, address: 'Ferihumerstraße 8, 4040 Linz', note: '', helperId: 'isabella', status: 'confirmed', ownedByMe: false, invited: [], area: [48.3135, 14.2905] },

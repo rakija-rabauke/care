@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Data } from '../../core/data';
-import { dateLong, monthYear, toDate, toIso } from '../../core/format';
+import { dateLong, monthYear, nameList, toDate, toIso } from '../../core/format';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { HelpRequest, TODAY } from '../../core/mock-data';
 import { Icon } from '../../shared/icon/icon';
@@ -28,6 +28,9 @@ export class Calendar {
   private readonly i18n = inject(I18n);
   protected readonly today = TODAY;
 
+  protected readonly personNames = computed(() =>
+    nameList(this.data.caresFor().map((p) => p.name), this.i18n.locale()),
+  );
   protected readonly simple = computed(() => this.data.role() === 'self');
   protected readonly view = signal<View>(
     this.data.role() !== 'self' && typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'month' : 'list',

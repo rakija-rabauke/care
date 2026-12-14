@@ -36,6 +36,33 @@
         <p class="field__error" id="field-type-error"><app-icon name="alert" [size]="22" />{{ msg }}</p>
       }
     </fieldset>
+    @if (persons().length > 1) {
+      <fieldset [attr.aria-describedby]="error('person') ? 'field-person-error' : null">
+        <legend>{{ 'wizard.qPerson' | t }}</legend>
+        <div class="option-list grid">
+          @for (p of persons(); track p.id; let first = $first) {
+            <label class="option-card">
+              <span class="avatar" aria-hidden="true">{{ p.name[0] }}</span>
+              <span class="option-card__text">
+                <span class="option-card__title">{{ p.name }}</span>
+                <span class="caption text-muted">{{ 'relation.' + p.relation | t }}</span>
+              </span>
+              <input
+                type="radio"
+                name="person"
+                [id]="first ? 'field-person' : null"
+                [value]="p.id"
+                [checked]="personId() === p.id"
+                (change)="personId.set(p.id)"
+              />
+            </label>
+          }
+        </div>
+        @if (error('person'); as msg) {
+          <p class="field__error" id="field-person-error"><app-icon name="alert" [size]="22" />{{ msg }}</p>
+        }
+      </fieldset>
+    }
     <div class="actions">
       <a routerLink="/" class="btn btn--secondary">{{ 'common.cancel' | t }}</a>
       <button type="button" class="btn btn--primary" (click)="next()">{{ 'wizard.next2' | t }}</button>
@@ -150,6 +177,9 @@
         <dt>{{ 'wizard.sumFor' | t }}</dt>
         <dd>
           <span class="summary__value">{{ person()?.name ?? '' }}</span>
+          @if (persons().length > 1) {
+            <button type="button" class="link link-button" (click)="goTo(1)">{{ 'common.edit' | t }}<span class="sr-only">: {{ 'wizard.sumFor' | t }}</span></button>
+          }
         </dd>
       </div>
       <div class="summary__row">
