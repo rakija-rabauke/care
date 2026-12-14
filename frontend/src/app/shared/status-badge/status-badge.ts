@@ -9,6 +9,7 @@ const VARIANTS: Record<VisitStatus, { icon: IconName; key: TranslationKey }> = {
   open: { icon: 'clock', key: 'status.open' },
   urgent: { icon: 'alert', key: 'status.urgent' },
   done: { icon: 'check', key: 'status.done' },
+  cancelled: { icon: 'close', key: 'status.cancelled' },
 };
 
 @Component({
@@ -37,7 +38,8 @@ const VARIANTS: Record<VisitStatus, { icon: IconName; key: TranslationKey }> = {
       color: var(--color-warning);
       background: var(--color-warning-tint);
     }
-    :host(.badge--done) {
+    :host(.badge--done),
+    :host(.badge--cancelled) {
       color: var(--color-text-muted);
       background: var(--color-page);
     }

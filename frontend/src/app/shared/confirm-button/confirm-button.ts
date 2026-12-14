@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '../../core/i18n/i18n';
-import { Icon } from '../icon/icon';
+import { TranslationKey } from '../../core/i18n/translations';
+import { Icon, IconName } from '../icon/icon';
 
 @Component({
   selector: 'app-confirm-button',
@@ -11,13 +12,13 @@ import { Icon } from '../icon/icon';
       <div class="confirm" role="group" [attr.aria-label]="question()">
         <p class="confirm__question" tabindex="-1"><strong>{{ question() }}</strong></p>
         <div class="btn-row">
-          <button type="button" class="btn btn--secondary" (click)="cancel()">{{ 'common.cancel' | t }}</button>
-          <button type="button" class="btn confirm__yes" [disabled]="disabled()" (click)="confirmed.emit()">{{ 'admin.deleteYes' | t }}</button>
+          <button type="button" class="btn btn--secondary" (click)="cancel()">{{ cancelLabel() | t }}</button>
+          <button type="button" class="btn confirm__yes" [disabled]="disabled()" (click)="confirmed.emit()">{{ confirmLabel() | t }}</button>
         </div>
       </div>
     } @else {
       <button type="button" class="btn btn--secondary confirm__ask" (click)="ask()">
-        <app-icon name="trash" />{{ 'admin.delete' | t }}<span class="sr-only">: {{ name() }}</span>
+        <app-icon [name]="icon()" />{{ label() | t }}<span class="sr-only">: {{ name() }}</span>
       </button>
     }
   `,
@@ -39,6 +40,10 @@ export class ConfirmButton {
 
   readonly question = input.required<string>();
   readonly name = input.required<string>();
+  readonly label = input<TranslationKey>('admin.delete');
+  readonly confirmLabel = input<TranslationKey>('admin.deleteYes');
+  readonly cancelLabel = input<TranslationKey>('common.cancel');
+  readonly icon = input<IconName>('trash');
   readonly disabled = input(false);
   readonly confirmed = output<void>();
   protected readonly asking = signal(false);

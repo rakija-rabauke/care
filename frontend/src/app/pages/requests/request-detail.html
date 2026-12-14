@@ -3,7 +3,19 @@
     <a routerLink="/requests" class="link"><app-icon name="back" [size]="22" />{{ 'requests.backToList' | t }}</a>
 
     <div role="status">
-      @if (sent()) {
+      @if (r.status === 'cancelled') {
+        <div class="notice">
+          <app-icon name="close" [size]="28" />
+          <div class="stack stack--s">
+            <p class="text-l" id="cancelled" tabindex="-1"><strong>{{ 'detail.cancelled' | t }}</strong></p>
+            <p>{{ 'detail.cancelledText' | t }}</p>
+            @if (helper(); as h) {
+              <p>{{ 'detail.cancelledHelper' | t: { name: h.name } }}</p>
+              <a class="link" [routerLink]="['/messages', h.id]"><app-icon name="chat" [size]="22" />{{ 'detail.message' | t }}</a>
+            }
+          </div>
+        </div>
+      } @else if (sent()) {
         <div class="notice notice--success">
           <app-icon name="check" [size]="28" />
           <div class="stack stack--s">
@@ -25,7 +37,7 @@
       <div class="stack">
         <dl class="summary">
           <div class="summary__row"><dt>{{ 'wizard.sumFor' | t }}</dt><dd>{{ r.forPerson }}</dd></div>
-          <div class="summary__row"><dt>{{ 'wizard.sumWhen' | t }}</dt><dd>{{ dateText() }} Â· {{ 'visit.time' | t: { start: r.start, end: r.end } }}</dd></div>
+          <div class="summary__row"><dt>{{ 'wizard.sumWhen' | t }}</dt><dd>{{ dateText() }} · {{ 'visit.time' | t: { start: r.start, end: r.end } }}</dd></div>
           <div class="summary__row"><dt>{{ 'wizard.sumWhere' | t }}</dt><dd>{{ r.address }}</dd></div>
           @if (r.destination) {
             <div class="summary__row"><dt>{{ 'wizard.sumDestination' | t }}</dt><dd>{{ r.destination }}</dd></div>
@@ -35,7 +47,9 @@
           }
         </dl>
 
-        @if (helper(); as h) {
+        @if (r.status === 'cancelled') {
+          <a routerLink="/requests/new" class="btn btn--primary start-self"><app-icon name="plus" />{{ 'start.request' | t }}</a>
+        } @else if (helper(); as h) {
           <section class="stack stack--s" aria-labelledby="who-comes">
             <h2 id="who-comes">{{ (r.status === 'done' ? 'detail.whoCame' : 'detail.whoComes') | t }}</h2>
             <app-helper-card [helper]="h" [locale]="i18n.locale()">
@@ -76,6 +90,17 @@
           <p>{{ 'detail.privacy' | t }}</p>
         </section>
         <a routerLink="/" class="btn btn--secondary"><app-icon name="home" />{{ 'common.toStart' | t }}</a>
+        @if (data.canCancel(r)) {
+          <app-confirm-button
+            icon="close"
+            label="detail.cancel"
+            confirmLabel="detail.cancelYes"
+            cancelLabel="detail.cancelNo"
+            [question]="cancelQuestion()"
+            [name]="r.title"
+            (confirmed)="cancel()"
+          />
+        }
       </aside>
     </div>
   } @else {

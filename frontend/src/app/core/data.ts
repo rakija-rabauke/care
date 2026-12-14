@@ -8,6 +8,7 @@ import {I18n} from './i18n/i18n';
 import {Support} from './support';
 
 const VOLUNTEER_ID = 'isabella';
+const DAY_MS = 24 * 60 * 60 * 1000;
 export const TEAM_CONVERSATION = 'team';
 /** Map position for requests of persons without coordinates */
 const DEFAULT_AREA: [number, number] = [48.3115, 14.2865];
@@ -68,7 +69,7 @@ export class Data {
   );
   readonly ratedVisits = signal<number[]>([]);
 
-  readonly visitsOfUser = computed(() => {
+  private readonly requestsOfUser = computed(() => {
     const role = this.role();
     return this.requests()
       .filter((r) =>
@@ -77,12 +78,15 @@ export class Data {
       .sort(byDate);
   });
 
+  readonly visitsOfUser = computed(() => this.requestsOfUser().filter((r) => r.status !== 'cancelled'));
+  readonly cancelledRequests = computed(() => this.requestsOfUser().filter((r) => r.status === 'cancelled'));
+
   readonly upcoming = computed(() => this.visitsOfUser().filter((r) => r.status !== 'done' && r.date >= TODAY));
 
   /** Requests nearby that still need a volunteer, urgent ones first */
   readonly openNearby = computed(() =>
     this.requests()
-      .filter((r) => r.helperId === null && r.status !== 'done' && r.date >= TODAY)
+      .filter((r) => r.helperId === null && (r.status === 'open' || r.status === 'urgent') && r.date >= TODAY)
       .sort((a, b) => Number(b.status === 'urgent') - Number(a.status === 'urgent') || byDate(a, b)),
   );
 
@@ -168,6 +172,40 @@ export class Data {
     this.updateRequest(requestId, (r) => ({...r, helperId: VOLUNTEER_ID, status: 'confirmed'}));
   }
 
+  /** Relatives can withdraw a request until the day of the visit, also if somebody has accepted it. */
+  canCancel(request: HelpRequest): boolean {
+    return (
+      this.role() === 'relative' &&
+      request.ownedByMe &&
+      request.status !== 'done' &&
+      request.status !== 'cancelled' &&
+      request.date >= TODAY
+    );
+  }
+
+  cancel(requestId: number): void {
+    this.updateRequest(requestId, (r) => (this.canCancel(r) ? {...r, status: 'cancelled'} : r));
+  }
+
+  /** Volunteers can cancel an accepted visit until 24 hours before it starts. */
+  canWithdraw(request: HelpRequest): boolean {
+    const now = new Date(`${TODAY}T${nowIso().slice(11)}`);
+    const start = new Date(`${request.date}T${request.start}`);
+    return (
+      this.role() === 'volunteer' &&
+      this.isMyVisit(request) &&
+      request.status === 'confirmed' &&
+      start.getTime() - now.getTime() >= DAY_MS
+    );
+  }
+
+  /** The request is open again, so that somebody else can accept it */
+  withdraw(requestId: number): void {
+    this.updateRequest(requestId, (r) =>
+      this.canWithdraw(r) ? {...r, helperId: null, status: 'open', invited: r.invited.filter((id) => id !== VOLUNTEER_ID)} : r,
+    );
+  }
+
   /** True if the request was accepted by the logged-in volunteer */
   isMyVisit(request: HelpRequest): boolean {
     return request.helperId === VOLUNTEER_ID;
@@ -180,7 +218,7 @@ export class Data {
   /** A past visit with a volunteer that has not been rated yet. */
   canRate(request: HelpRequest): boolean {
     return (
-      this.role() !== 'self' && request.helperId !== null && request.date <= TODAY && !this.ratedVisits().includes(request.id)
+      this.role() !== 'self' && request.status !== 'cancelled' && request.helperId !== null && request.date <= TODAY && !this.ratedVisits().includes(request.id)
     );
   }
 

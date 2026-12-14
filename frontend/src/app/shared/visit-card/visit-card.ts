@@ -38,16 +38,18 @@ import { StatusBadge } from '../status-badge/status-badge';
             {{ 'visit.for' | t: { name: visit().forPerson } }}
           </p>
         }
-        <p class="visit__meta">
-          <app-icon name="user" [size]="18" />
-          @if (asVolunteer()) {
-            {{ 'visit.with' | t: { name: visit().forPerson } }}
-          } @else if (helperName(); as helper) {
-            {{ 'visit.comes' | t: { name: helper } }}
-          } @else {
-            {{ 'visit.nobody' | t }}
-          }
-        </p>
+        @if (visit().status !== 'cancelled') {
+          <p class="visit__meta">
+            <app-icon name="user" [size]="18" />
+            @if (asVolunteer()) {
+              {{ 'visit.with' | t: { name: visit().forPerson } }}
+            } @else if (helperName(); as helper) {
+              {{ 'visit.comes' | t: { name: helper } }}
+            } @else {
+              {{ 'visit.nobody' | t }}
+            }
+          </p>
+        }
         <app-status-badge [status]="visit().status" />
         <ng-content />
       </div>

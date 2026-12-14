@@ -36,6 +36,8 @@ What "Frontend now" means for the switch to the real backend:
 - Instants are ISO 8601 in UTC (`2026-12-14T08:30:00Z`), dates are `YYYY-MM-DD`, times are `HH:mm` in Europe/Vienna. The frontend shows times as they come, so please send `17:00` and not `17:00:00`.
 - Everything except `/api/register`, `/api/login`, `GET /api/faqs` and `POST /api/contact` needs a login. `401` means "not logged in", and the frontend then opens the login page. `403` means "not allowed".
 - "empty" means an answer without a body, for example `204`.
+- `404` means that the id in the address does not exist.
+- CSRF stays as it is: the backend sets the cookie `XSRF-TOKEN`, and the frontend sends it back in the header `X-XSRF-TOKEN`. This also applies to the public requests `/api/register`, `/api/login` and `POST /api/contact`.
 - Help types: `company`, `escort`, `everyday`.
 - Names of other users are shown as first name and first letter of the last name (`Isabella M.`). Please shorten them in the backend, so that the full name is not sent. Exceptions: admins, organisations and certificates get the full name.
 
@@ -59,11 +61,12 @@ Changes compared to the current backend:
 
 - `/api/admin/**` is for `admin`. At the moment it is for `organisation`.
 - Nobody can register as `admin`, so the first admin account has to be created another way.
-- `POST /api/register` also accepts `organisation`.
+- `POST /api/register` also accepts `organisation`. For an organisation, `fullName` is its name. The limits stay the same: password 8 characters to 72 bytes, name max. 255.
 - `volunteer` and `organisation` need the approval of an admin. All other roles are always approved.
 - `GET /api/me` also returns `approved: boolean` and the profile fields (see [Profile and notifications](#profile-and-notifications)).
 - `POST /api/login` answers `423` if the account is blocked. Check the password first, so that only the owner learns about the block.
 - A blocked user with a running session gets `401` for every request. The frontend then goes to the login page.
+- Blocking an account also cancels its requests or visits, see [Blocking an account](#blocking-an-account).
 - `/api/organisation/**` and editing FAQs and training answer `403` until the organisation is approved.
 
 ## Profile and notifications
@@ -112,6 +115,7 @@ A visit is a request that a volunteer has accepted. Used for the start page, the
 | `GET /api/requests/{id}` | same | | `Request`; `404` if it does not exist or the user may not see it | new |
 | `POST /api/requests` | `relative` | `{caredPersonId, type, title, note, destination?, date, start, end}` | `201` with `Request`; `400` if invalid, `403` for somebody else's cared person | change (only the answer) |
 | `PUT /api/requests/{id}/invitations/{helperId}` | `relative` | | empty, also if already invited; `409` if the request is no longer open | new |
+| `POST /api/requests/{id}/cancel` | `relative` | | empty; `403` for somebody else's request, `409` if the visit is over or the request is already cancelled | new |
 
 Who sees what in `GET /api/requests`: a `relative` gets the requests for their cared persons, `self` the requests for themselves, and a `volunteer` the ones they have accepted. The current backend already does this.
 
@@ -127,12 +131,16 @@ Fields that are missing in the current `RequestDto`:
 | `distanceKm` | only for volunteers, otherwise `null` |
 | `createdAt`, `updatedAt` | shown on the cards; the columns already exist |
 
-`status` is `open`, `urgent` (open and starts in less than 24 hours), `confirmed` or `done`. Two things to change:
+`status` is `open`, `urgent` (open and starts in less than 24 hours), `confirmed`, `done` or `cancelled`. Two things to change:
 
-- The backend also knows `cancelled`. The frontend cannot show it yet, so please leave cancelled requests out for now.
+- The relatives also need their `cancelled` requests, because the frontend lists them separately. Please leave them out for `self` and `volunteer`.
 - An open request in the past currently gets `urgent`. It should be `open`; the frontend then lists it under past requests.
 
 **Address:** `address` is only for the family and for the volunteer who has accepted. Everybody else gets `null`. The pages promise this to the users.
+
+**Cancelling:** relatives can withdraw open and confirmed requests. The status becomes `cancelled`, the volunteer stays saved in the request, and nobody can accept it any more. `GET /api/requests/{id}` still returns the request to both sides. The frontend asks the family to tell the volunteer. A message from the system would be safer, see [open questions](#open-questions).
+
+The backend also cancels or reopens requests by itself when an account is blocked, see [Blocking an account](#blocking-an-account).
 
 ## Requests nearby (`volunteer`)
 
@@ -141,11 +149,14 @@ Fields that are missing in the current `RequestDto`:
 | `GET /api/nearby?radiusKm=2` | | list of open requests; `403` if not approved | change |
 | `GET /api/requests/{id}` | | `Request` without `address`, with `distanceKm`; also for open requests the volunteer has not accepted | new |
 | `POST /api/nearby/{id}/accept` | | empty; `409` if somebody else was faster, `403` if not approved | exists |
+| `DELETE /api/nearby/{id}/accept` | | empty; cancels the own visit. `403` if it is not the own visit, `409` if it starts in less than 24 hours | new |
 
 - The current answer of `GET /api/nearby` is `{id, type, title, startsAt, endsAt, forPerson, district, distanceKm, lat, lng}`. `createdAt` and `updatedAt` are missing.
 - The page offers 1, 2 and 5 km. Type and period are filtered in the frontend.
 - `lat` and `lng` must stay the approximate area, never the exact address.
+- After the volunteer cancels, the request is `open` again without a volunteer, and an invitation for this person is removed.
 - After accepting, the frontend loads `GET /api/requests/{id}` and shows the address.
+- After accepting, the backend has to inform the family. The pages promise this to both sides ("We will send you a message as soon as someone accepts").
 
 **Approval:** at the moment `/api/nearby` checks the dates in `volunteer_profile`, but nothing in the backend creates this profile or sets the dates, so every new volunteer gets `403`. The approval by an admin has to open `/api/nearby` too. See also [open questions](#open-questions).
 
@@ -209,7 +220,7 @@ There is one conversation per pair of users. Its id in the address is the user i
 | `POST /api/conversations/{userId}` | `{text}` (max. 4000) | `Message`; `403` if they may not write to each other |
 | `POST /api/conversations/{userId}/read` | | empty; marks messages from the other person as read |
 
-A family may write to volunteers who have accepted one of their requests. A volunteer may also ask a question before accepting, so approved volunteers can write to the person who created an open request. After that, both can answer.
+A family may write to volunteers who have accepted one of their requests. A volunteer may also ask a question before accepting, so approved volunteers can write to the person who created an open request. After that, both can answer. This must still work after one side has cancelled, because the pages then ask them to write to each other.
 
 The frontend will ask for new messages every 10 seconds, as in the support chat.
 
@@ -229,9 +240,22 @@ The frontend will ask for new messages every 10 seconds, as in the support chat.
 |---|---|---|
 | `GET /api/admin/users` | | `[{id, email, role, fullName, createdAt, blocked, approved, certificates: [Certificate]}]` |
 | `PUT /api/admin/users/{id}/approval` | | empty; `400` if the role needs no approval |
-| `PUT /api/admin/users/{id}/block` | | empty; `400` for the own account |
+| `PUT /api/admin/users/{id}/block` | | empty; `400` for the own account; also cancels or reopens requests, see below |
 | `DELETE /api/admin/users/{id}/block` | | empty |
 | `DELETE /api/admin/activities/{id}` | | empty |
+
+### Blocking an account
+
+When an account is blocked, the backend automatically cancels all its visits and requests that are not over yet. The frontend sends no extra requests for this.
+
+- **Blocked family or cared person:** if the blocked account created the request or belongs to the cared person (`self`), `open` and `confirmed` requests become `cancelled`.
+- **Blocked volunteer:** `confirmed` requests that this person has accepted become `open` again without a volunteer, so that somebody else can accept them. This is the same as when volunteers cancel themselves, but the 24-hour limit does not apply.
+- **Past visits** stay as they are, including ratings and points.
+- **Invitations:** if a blocked volunteer was only invited, the invitation is removed and the request stays open.
+- **Together:** blocking and changing the requests belong in one transaction, so that no visit with a blocked person stays confirmed.
+- **Unblocking** does not bring cancelled requests or visits back.
+
+The mock backend does not do this, because the requests are still example data in the code.
 
 ## Support chat
 
@@ -281,13 +305,25 @@ The current FAQ texts are in `src/app/core/mock-backend/mock-state.ts`.
 
 An organisation confirms that a volunteer has completed a training. It finds the person by e-mail address and only sees its own confirmations. Admins see them in the list of accounts before the final approval.
 
-`Certificate`: `{id, volunteer, email, organisation, title, completedOn}`. `volunteer` and `organisation` are names.
+`Certificate`: `{id, volunteer, email, organisation, title, completedOn}`. `volunteer` and `organisation` are names. The title has max. 150 characters.
 
 | Request | Body | Answer |
 |---|---|---|
 | `GET /api/organisation/certificates` | | own confirmations |
 | `POST /api/organisation/certificates` | `{email, title, completedOn}` | `Certificate`; `404` if there is no volunteer with this address, `400` for a date in the future |
 | `DELETE /api/organisation/certificates/{id}` | | empty |
+
+## Database
+
+What the functions above need in addition to the current tables:
+
+- `app_user`: role `admin` (the check only allows the other four), approved, blocked
+- Invitations for requests
+- Ratings
+- Messages between users and messages with the team, both with a read status
+- FAQs and trainings with last editor and date
+- Group activities
+- Training certificates
 
 ## Open questions
 
@@ -300,6 +336,7 @@ The frontend has no page for these points yet, or the texts promise more than th
 | Phone number | Needed for text messages and the family contact, but nobody can enter it. |
 | Account of a person with dementia | How is a `self` account connected to a cared person (`cared_person.user_id`)? Without this link the calendar stays empty. |
 | Confirmation e-mail | The registration says that an e-mail was sent to confirm the account. Should the backend send it, or do we change the text? |
-| Cancelling and changing | The texts say that families can change or withdraw a request and volunteers can cancel up to 24 hours before. There are no buttons for it. |
+| Changing a request | The texts say that families can change a request. There is no page for it. |
+| Message after cancelling | Should the other side get a message or e-mail automatically when a family withdraws a confirmed request or a volunteer cancels a visit? At the moment the pages only ask them to write. After a block this is more important, because the blocked person cannot write any more. |
 | Invitations | Does an invited volunteer get a message or e-mail? At the moment only the family sees the invitation. |
 | Points | Are the 10 points added when the visit is over or after the rating? The texts say both. Do visits with `tookPlace: false` count? |

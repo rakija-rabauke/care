@@ -28,7 +28,6 @@ export class AdminUsers {
     { value: 'blocked', key: 'admin.onlyBlocked' },
   ] as const;
 
-  /** Route parameter: only this account is shown, as a profile */
   readonly id = input<string>();
 
   protected readonly search = signal('');

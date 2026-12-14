@@ -59,6 +59,8 @@ export class MyRequests {
       { key: 'requests.confirmed', items: mine.filter((r) => r.helperId !== null && r.status !== 'done' && r.date >= TODAY) },
       { key: 'requests.past', items: mine.filter((r) => r.status === 'done' || r.date < TODAY) },
     ];
+    const cancelled = this.data.cancelledRequests();
+    if (cancelled.length) groups.push({ key: 'requests.cancelled', items: cancelled });
     return groups;
   });
 }

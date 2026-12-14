@@ -3,7 +3,7 @@
 
 export type Role = 'relative' | 'volunteer' | 'self';
 export type HelpType = 'company' | 'escort' | 'everyday';
-export type VisitStatus = 'confirmed' | 'open' | 'urgent' | 'done';
+export type VisitStatus = 'confirmed' | 'open' | 'urgent' | 'done' | 'cancelled';
 export type Weekday = 'mo' | 'tu' | 'we' | 'th' | 'fr' | 'sa' | 'su';
 export type DayPart = 'morning' | 'afternoon' | 'evening';
 export type Relation = 'mother' | 'father' | 'partner' | 'grandparent' | 'neighbour' | 'other';

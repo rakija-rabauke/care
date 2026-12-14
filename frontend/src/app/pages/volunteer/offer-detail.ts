@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, numberAttribute } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, input, numberAttribute, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Data } from '../../core/data';
 import { dateLong } from '../../core/format';
 import { HELP_TYPE_ICON } from '../../core/help-types';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
+import { ConfirmButton } from '../../shared/confirm-button/confirm-button';
 import { Icon } from '../../shared/icon/icon';
 import { RequestDates } from '../../shared/request-dates/request-dates';
 import { StatusBadge } from '../../shared/status-badge/status-badge';
@@ -15,12 +16,13 @@ import { VisitCard } from '../../shared/visit-card/visit-card';
  */
 @Component({
   selector: 'app-offer-detail',
-  imports: [RouterLink, Icon, StatusBadge, VisitCard, RequestDates, TranslatePipe],
+  imports: [RouterLink, ConfirmButton, Icon, StatusBadge, VisitCard, RequestDates, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './offer-detail.html',
 })
 export class OfferDetail {
-  private readonly data = inject(Data);
+  protected readonly data = inject(Data);
+  private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   protected readonly i18n = inject(I18n);
   protected readonly typeIcon = HELP_TYPE_ICON;
@@ -39,6 +41,16 @@ export class OfferDetail {
     const r = this.request();
     return r ? dateLong(r.date, this.i18n.locale()) : '';
   });
+
+  /** Just cancelled on this page */
+  protected readonly withdrawn = signal(false);
+
+  protected withdraw(): void {
+    this.data.withdraw(this.id());
+    this.withdrawn.set(!this.isMine());
+    // the button is gone, so move the focus to the message
+    setTimeout(() => this.document.getElementById('withdrawn')?.focus());
+  }
 
   protected accept(): void {
     this.data.accept(this.id());
