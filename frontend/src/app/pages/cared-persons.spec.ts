@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Data } from '../core/data';
+import { Calendar } from './calendar/calendar';
 import { CaredPersons } from './profile/cared-persons';
 import { NewRequest } from './requests/new-request';
 import { Start } from './start/start';
@@ -58,6 +59,33 @@ describe('Several cared persons per relative', () => {
     const person = data.caresFor()[1];
     const id = data.createRequest({ type: 'company', title: 'Test', date: '2026-12-20', start: '10:00', end: '11:00', note: '', person });
     expect(data.request(id)).toMatchObject({ forPerson: 'Josef', address: person.address, district: person.district });
+  });
+
+  it('filters the calendar by person in list and month view', async () => {
+    const f = TestBed.createComponent(Calendar);
+    await f.whenStable();
+    const chips = () => [...el(f).querySelectorAll<HTMLElement>('.chip')];
+    expect(chips().map((c) => c.textContent?.trim())).toEqual(['Alle', 'Eva', 'Josef']);
+
+    for (const [view, item] of [[1, 'app-visit-card'], [2, '.cal-event']] as const) {
+      await click(f, `.segmented button:nth-child(${view})`);
+      chips()[0].click();
+      await f.whenStable();
+      const all = el(f).querySelectorAll(item).length;
+      chips()[2].click();
+      await f.whenStable();
+      const visits = [...el(f).querySelectorAll(item)];
+      expect(visits.length).toBeGreaterThan(0);
+      expect(visits.length).toBeLessThan(all);
+      expect(visits.every((v) => v.textContent?.includes('Für Josef'))).toBe(true);
+    }
+  });
+
+  it('shows no person filter to volunteers', async () => {
+    TestBed.inject(Data).login('volunteer');
+    const f = TestBed.createComponent(Calendar);
+    await f.whenStable();
+    expect(el(f).querySelector('.chip')).toBeNull();
   });
 
   it('names all persons on the start page', async () => {

@@ -18,6 +18,18 @@
     }
   </div>
 
+  @if (data.caresFor().length > 1) {
+    <fieldset>
+      <legend class="field__label">{{ 'calendar.filter' | t }}</legend>
+      <ul class="chip-group">
+        <li><button type="button" class="chip" [attr.aria-pressed]="!person()" (click)="personId.set(null)">{{ 'calendar.filterAll' | t }}</button></li>
+        @for (p of data.caresFor(); track p.id) {
+          <li><button type="button" class="chip" [attr.aria-pressed]="person()?.id === p.id" (click)="personId.set(p.id)">{{ p.name }}</button></li>
+        }
+      </ul>
+    </fieldset>
+  }
+
   <div class="cal-nav">
     <button type="button" class="btn btn--secondary cal-nav__btn" (click)="changeMonth(-1)">
       <app-icon name="chevronLeft" /><span class="sr-only">{{ 'calendar.prev' | t }}: </span><span class="cal-nav__name">{{ prevName() }}</span>
@@ -48,7 +60,7 @@
         </ul>
       </section>
     } @empty {
-      <p class="card text-muted">{{ 'calendar.empty' | t }}</p>
+      <p class="card text-muted">{{ person() ? ('calendar.emptyFor' | t: { person: person()!.name }) : ('calendar.empty' | t) }}</p>
     }
   } @else {
     <div class="cal-scroll">
