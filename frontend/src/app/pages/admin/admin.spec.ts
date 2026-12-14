@@ -128,6 +128,31 @@ describe('Admin area', () => {
     expect(el(f).querySelectorAll('.admin-row').length).toBe(0);
   });
 
+  it('shows one account as a profile', async () => {
+    await loginAs('admin');
+    const f = TestBed.createComponent(AdminUsers);
+    f.componentRef.setInput('id', '3');
+    http.expectOne('/api/admin/users').flush([ANNA, VERA]);
+    await settle(f);
+    expect(el(f).querySelector('h1')?.textContent).toBe('Vera Vogel');
+    expect(el(f).querySelectorAll('.admin-row').length).toBe(1);
+    expect(el(f).querySelector('[role=search]')).toBeNull();
+  });
+
+  it('lets organisations write only with the team, also before the approval', async () => {
+    const data = TestBed.inject(Data);
+    await loginAs('organisation', false);
+    TestBed.tick();
+    http.expectOne('/api/support').flush([]);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/messages/team');
+    expect(router.url).toBe('/messages/team');
+    expect(data.conversations().map((c) => c.id)).toEqual(['team']);
+    await loginAs('admin');
+    await router.navigateByUrl('/messages');
+    expect(router.url).toBe('/admin/users');
+  });
+
   it('lets admins only remove activities', async () => {
     await loginAs('admin');
     const f = TestBed.createComponent(ManageActivities);
@@ -152,7 +177,8 @@ describe('Admin area', () => {
     http.expectOne('/api/admin/support/2').flush([{ id: 1, fromTeam: false, text: 'Hallo', sentAt: '2026-12-01T10:00:00Z', read: false }]);
     await settle(f);
     http.expectOne('/api/admin/support/2/read').flush(null, NO_CONTENT);
-    expect(el(f).querySelector('h1')?.textContent).toBe('Anna Berger');
+    expect(el(f).querySelector('h1')?.textContent?.trim()).toBe('Anna Berger');
+    expect(el(f).querySelector('h1 a')?.getAttribute('href')).toBe('/admin/users/2');
 
     const field = el(f).querySelector('textarea')!;
     field.value = 'Guten Tag';

@@ -6,11 +6,12 @@ import { dateLong, nameList } from '../../core/format';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { TODAY } from '../../core/mock-data';
 import { Icon } from '../../shared/icon/icon';
+import { LogoutButton } from '../../shared/logout-button/logout-button';
 import { VisitCard } from '../../shared/visit-card/visit-card';
 
 @Component({
   selector: 'app-start',
-  imports: [RouterLink, Icon, VisitCard, TranslatePipe],
+  imports: [RouterLink, Icon, LogoutButton, VisitCard, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './start.html',
   styleUrl: './start.scss',

@@ -39,6 +39,8 @@
         <p class="today__text">{{ 'start.familyNumber' | t: { name: data.user().familyName ?? '', phone: data.user().familyPhone ?? '' } }}</p>
       </div>
     }
+
+    <app-logout-button class="today__logout" [large]="true" />
   </div>
 } @else if (data.role() === 'volunteer') {
   <div class="container page">

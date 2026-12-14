@@ -86,10 +86,7 @@
         <p role="status" class="verified">{{ downloadStatus() }}</p>
         <a routerLink="/privacy" class="link">{{ 'footer.privacy' | t }}</a>
         <a routerLink="/contact" class="link"><app-icon name="trash" [size]="22" />{{ 'profile.delete' | t }}</a>
-        <button type="button" class="btn btn--secondary start-self" (click)="logout()"><app-icon name="logout" />{{ 'profile.logout' | t }}</button>
-        @if (logoutFailed()) {
-          <p class="field__error" role="alert"><app-icon name="alert" [size]="22" />{{ 'login.errServer' | t }}</p>
-        }
+        <app-logout-button />
       </section>
     </div>
   </div>

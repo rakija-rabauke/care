@@ -47,7 +47,13 @@
             <span class="avatar" aria-hidden="true">{{ initials(p.fullName) }}</span>
           }
           <div class="stack stack--s msg-thread__who">
-            <h1 id="conversation" tabindex="-1">{{ person()?.fullName ?? ('admin.messages' | t) }}</h1>
+            <h1 id="conversation" tabindex="-1">
+              @if (person(); as p) {
+                <a [routerLink]="['/admin/users', userId()]">{{ p.fullName }}</a>
+              } @else {
+                {{ 'admin.messages' | t }}
+              }
+            </h1>
             @if (person(); as p) {
               <span class="caption text-muted">{{ 'role.' + p.role | t }}@if (p.blocked) { · {{ 'admin.blocked' | t }} }</span>
             }

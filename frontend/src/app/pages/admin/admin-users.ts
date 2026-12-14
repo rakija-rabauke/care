@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Admin, AdminUser } from '../../core/admin';
 import { Auth } from '../../core/auth';
 import { initials } from '../../core/format';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/translations';
+import { CAN_CHAT } from '../../core/support';
 import { Icon } from '../../shared/icon/icon';
 import { TextField } from '../../shared/text-field/text-field';
 
@@ -27,6 +28,9 @@ export class AdminUsers {
     { value: 'blocked', key: 'admin.onlyBlocked' },
   ] as const;
 
+  /** Route parameter: only this account is shown, as a profile */
+  readonly id = input<string>();
+
   protected readonly search = signal('');
   protected readonly filter = signal<'all' | 'pending' | 'blocked'>('all');
   protected readonly loadFailed = signal(false);
@@ -37,6 +41,8 @@ export class AdminUsers {
   protected readonly failed = signal(false);
 
   protected readonly users = computed(() => {
+    const id = this.id();
+    if (id) return (this.admin.users() ?? []).filter((u) => u.id === Number(id));
     const term = this.search().trim().toLowerCase();
     return (this.admin.users() ?? []).filter(
       (u) =>
@@ -59,7 +65,7 @@ export class AdminUsers {
   }
 
   protected canWrite(u: AdminUser): boolean {
-    return u.role === 'relative' || u.role === 'volunteer';
+    return CAN_CHAT.includes(u.role);
   }
 
   protected date(iso: string): string {

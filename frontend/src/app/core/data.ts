@@ -62,7 +62,10 @@ export class Data {
       })),
     };
   });
-  readonly conversations = computed(() => [...this.mockConversations(), this.teamConversation()]);
+
+  readonly conversations = computed(() =>
+    this.auth.isOrganisation() ? [this.teamConversation()] : [...this.mockConversations(), this.teamConversation()],
+  );
   readonly ratedVisits = signal<number[]>([]);
 
   readonly visitsOfUser = computed(() => {

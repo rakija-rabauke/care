@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
-import { adminGuard, approvedGuard, authGuard, manageGuard, organisationGuard, pendingGuard, userGuard } from './core/auth-guard';
+import { adminGuard, approvedGuard, authGuard, manageGuard, messagesGuard, organisationGuard, pendingGuard, userGuard } from './core/auth-guard';
 import { Data } from './core/data';
 
 /** Volunteers find their requests under /nearby, so /requests sends them there. */
@@ -22,6 +22,7 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'users' },
       { path: 'users', title: 'admin.users', loadComponent: () => import('./pages/admin/admin-users').then((m) => m.AdminUsers) },
+      { path: 'users/:id', title: 'admin.profile', loadComponent: () => import('./pages/admin/admin-users').then((m) => m.AdminUsers) },
       { path: 'messages', title: 'admin.messages', loadComponent: () => import('./pages/admin/admin-messages').then((m) => m.AdminMessages) },
       { path: 'messages/:userId', title: 'admin.messages', loadComponent: () => import('./pages/admin/admin-messages').then((m) => m.AdminMessages) },
     ],
@@ -41,6 +42,9 @@ export const routes: Routes = [
   { path: 'pending', canActivate: [pendingGuard], title: 'pending.title', loadComponent: () => import('./pages/manage/pending').then((m) => m.Pending) },
   // everybody who is logged in
   { path: 'profile', canActivate: [authGuard], title: 'page.profile', loadComponent: () => import('./pages/profile/profile').then((m) => m.Profile) },
+  // everybody except admins
+  { path: 'messages', canActivate: [messagesGuard], title: 'page.messages', loadComponent: () => import('./pages/messages/messages').then((m) => m.Messages) },
+  { path: 'messages/:id', canActivate: [messagesGuard], title: 'page.messages', loadComponent: () => import('./pages/messages/messages').then((m) => m.Messages) },
   // families and volunteers
   {
     path: '',
@@ -59,8 +63,6 @@ export const routes: Routes = [
       { path: 'training', title: 'training.title', loadComponent: () => import('./pages/training/training-page').then((m) => m.TrainingPage) },
       { path: 'calendar', title: 'page.calendar', loadComponent: () => import('./pages/calendar/calendar').then((m) => m.Calendar) },
       { path: 'rate/:id', title: 'page.rate', data: { formExit: '/calendar' }, loadComponent: () => import('./pages/rating/rate-visit').then((m) => m.RateVisit) },
-      { path: 'messages', title: 'page.messages', loadComponent: () => import('./pages/messages/messages').then((m) => m.Messages) },
-      { path: 'messages/:id', title: 'page.messages', loadComponent: () => import('./pages/messages/messages').then((m) => m.Messages) },
     ],
   },
   { path: '**', title: 'page.notFound', loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound) },

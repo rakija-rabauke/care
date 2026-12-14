@@ -76,3 +76,9 @@
 .today__self-start {
   align-self: flex-start;
 }
+// Set apart from the other buttons, so that it is not pressed by accident
+.today__logout {
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
+}

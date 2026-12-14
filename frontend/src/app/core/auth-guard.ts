@@ -22,5 +22,8 @@ export const pendingGuard = only((auth) => auth.isOrganisation() && !auth.approv
 /** Pages for families and volunteers */
 export const userGuard = only((auth) => !auth.isAdmin() && !auth.isOrganisation());
 
+/** Admins have their own messages page */
+export const messagesGuard = only((auth) => !auth.isAdmin());
+
 /** Volunteers see requests after their approval */
 export const approvedGuard = only((auth) => auth.approved());

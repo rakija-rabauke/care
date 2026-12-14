@@ -47,6 +47,7 @@ export class Header {
       return [{ path: '/login', key: 'page.login', icon: 'user', exact: true }];
     }
     const profile: NavItem = { path: '/profile', key: 'nav.profile', icon: 'user', exact: false };
+    const messages: NavItem = { path: '/messages', key: 'nav.messages', icon: 'chat', exact: false };
     const content: NavItem[] = [
       { path: '/manage/training', key: 'nav.training', icon: 'award', exact: false },
       { path: '/manage/faqs', key: 'nav.faqs', icon: 'clipboard', exact: false },
@@ -62,11 +63,12 @@ export class Header {
       ];
     }
     if (this.auth.isOrganisation()) {
-      if (!this.auth.approved()) return [{ path: '/pending', key: 'nav.start', icon: 'home', exact: true }, profile];
+      if (!this.auth.approved()) return [{ path: '/pending', key: 'nav.start', icon: 'home', exact: true }, messages, profile];
       return [
         activities,
         { path: '/manage/certificates', key: 'nav.certificates', icon: 'shield', exact: false },
         ...content,
+        messages,
         profile,
       ];
     }
@@ -84,8 +86,8 @@ export class Header {
       { path: '/', key: 'nav.start', icon: 'home', exact: true },
       ...requests,
       { path: '/calendar', key: 'nav.calendar', icon: 'calendar', exact: false },
-      { path: '/messages', key: 'nav.messages', icon: 'chat', exact: false },
-      { path: '/profile', key: 'nav.profile', icon: 'user', exact: false },
+      messages,
+      profile,
     ];
   });
 

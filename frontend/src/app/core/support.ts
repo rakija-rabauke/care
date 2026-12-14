@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Auth } from './auth';
+import { Auth, UserRole } from './auth';
 import { poll } from './polling';
 
 export interface SupportMessage {
@@ -11,6 +11,8 @@ export interface SupportMessage {
   sentAt: string;
   read: boolean;
 }
+
+export const CAN_CHAT: UserRole[] = ['relative', 'volunteer', 'organisation'];
 
 @Injectable({ providedIn: 'root' })
 export class Support {
@@ -22,7 +24,7 @@ export class Support {
 
   private readonly userId = computed(() => {
     const user = this.auth.user();
-    return user?.role === 'relative' || user?.role === 'volunteer' ? user.id : null;
+    return user && CAN_CHAT.includes(user.role) ? user.id : null;
   });
 
   constructor() {
