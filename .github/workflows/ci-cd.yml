@@ -58,8 +58,8 @@ jobs:
           platforms: linux/arm64
           push: true
           tags: |
-            ghcr.io/xmuffin/care-${{ matrix.app }}:latest 
-            ghcr.io/xmuffin/care-${{ matrix.app }}:${{ github.sha }}
+            ghcr.io/rakija-rabauke/care-${{ matrix.app }}:latest 
+            ghcr.io/rakija-rabauke/care-${{ matrix.app }}:${{ github.sha }}
 
   deploy:
     if: vars.DEPLOY_ENABLED == 'true'
