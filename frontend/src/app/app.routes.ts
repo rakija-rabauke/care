@@ -16,6 +16,7 @@ export const routes: Routes = [
   { path: 'requests/:id', title: 'page.requestDetail', loadComponent: () => import('./pages/requests/request-detail').then((m) => m.RequestDetail) },
   { path: 'helpers/:id', title: 'page.helperProfile', loadComponent: () => import('./pages/helpers/helper-profile').then((m) => m.HelperProfile) }, 
   { path: 'profile', title: 'page.profile', loadComponent: () => import('./pages/profile/profile').then((m) => m.Profile) },
+  { path: 'profile/badges', title: 'badges.title', loadComponent: () => import('./pages/profile/badges/badges').then((m) => m.Badges) },
   { path: 'nearby', title: 'nearby.title', loadComponent: () => import('./pages/volunteer/nearby').then((m) => m.Nearby) }, 
   { path: 'nearby/:id', title: 'page.offer', loadComponent: () => import('./pages/volunteer/offer-detail').then((m) => m.OfferDetail) }, 
   { path: 'nearby/:id/accepted', title: 'offer.thanks', data: { accepted: true }, loadComponent: () => import('./pages/volunteer/offer-detail').then((m) => m.OfferDetail) },

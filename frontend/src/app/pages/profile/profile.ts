@@ -7,10 +7,11 @@ import { FontSize, Notifications, Settings } from '../../core/settings';
 import { Icon } from '../../shared/icon/icon';
 import { ToggleSwitch } from '../../shared/toggle-switch/toggle-switch';
 import { CaredPersons } from './cared-persons';
+import { MilestoneBadge } from '../../shared/milestone-badge/milestone-badge';
 
 @Component({
   selector: 'app-profile',
-  imports: [RouterLink, CaredPersons, Icon, ToggleSwitch, TranslatePipe],
+  imports: [RouterLink, CaredPersons, Icon, ToggleSwitch, TranslatePipe, MilestoneBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.html',
 })

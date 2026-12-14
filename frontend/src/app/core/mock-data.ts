@@ -83,6 +83,8 @@ export interface UserProfile {
   district: string;
   points?: number;
   visits?: number;
+  baselineVisits?: Record<HelpType, number>;
+  baselineHours?: number;
   familyName?: string;
   familyPhone?: string;
 }
@@ -105,6 +107,8 @@ export const USERS: Record<Role, UserProfile> = {
     district: 'Linz-Urfahr',
     points: 120,
     visits: 25,
+    baselineVisits: { company: 11, escort: 8, everyday: 5 },
+    baselineHours: 36,
   },
   self: {
     firstName: 'Maria',

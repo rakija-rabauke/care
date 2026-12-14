@@ -22,12 +22,28 @@
       }
 
       @if (data.role() === 'volunteer') {
-        <section class="notice" aria-labelledby="points">
-          <app-icon name="award" [size]="32" />
-          <div class="stack stack--s">
-            <h2 id="points">{{ 'start.points' | t: { points: data.user().points ?? 0, visits: data.user().visits ?? 0 } }}</h2>
-            <p class="verified"><app-icon name="shield" [size]="20" />{{ 'start.trainingDone' | t }}</p>
+        <section class="card stack stack--s" aria-labelledby="badges-heading">
+          <div class="meta">
+            <app-icon name="award" [size]="28" />
+            <div>
+              <h2 id="badges-heading">{{ 'badges.cardTitle' | t }}</h2>
+              <p class="caption text-muted">
+                {{ 'badges.summary' | t: { visits: data.volunteerStats().totalVisits, hours: data.volunteerStats().hours } }}
+              </p>
+            </div>
           </div>
+
+          <div class="badge-preview" style="display: flex; flex-wrap: wrap; gap: var(--space-3);">
+            @for (entry of data.volunteerStats().latestUnlocked; track entry.category) {
+              <app-milestone-badge [category]="entry.category" [item]="entry.badge" [compact]="true" />
+            }
+          </div>
+
+          <a routerLink="/profile/badges" class="link">
+            {{ 'badges.viewAll' | t }} <app-icon name="chevronRight" [size]="20" />
+          </a>
+
+          <p class="verified"><app-icon name="shield" [size]="20" />{{ 'start.trainingDone' | t }}</p>
         </section>
       }
 

@@ -1,0 +1,43 @@
+<div class="container page stack">
+  <a routerLink="/profile" class="link">
+    <app-icon name="back" [size]="22" />{{ 'badges.backToProfile' | t }}
+  </a>
+
+  <div class="stack stack--s">
+    <h1 class="display" tabindex="-1">{{ 'badges.title' | t }}</h1>
+    <p class="text-muted">{{ 'badges.intro' | t }}</p>
+    <p>
+      <strong>
+        {{ 'badges.summary' | t: { visits: data.volunteerStats().totalVisits, hours: data.volunteerStats().hours } }}
+      </strong>
+    </p>
+  </div>
+
+  <div class="stack">
+    @for (group of data.volunteerStats().groups; track group.category) {
+      <section class="card stack stack--s type-{{ group.category }}" [attr.aria-labelledby]="'cat-' + group.category">
+        <div class="badge-header">
+          <span class="badge-header__icon" aria-hidden="true">
+            <app-icon [name]="iconFor(group.category)" [size]="26" />
+          </span>
+          <div>
+            <h2 [id]="'cat-' + group.category">{{ 'badges.cat.' + group.category | t }}</h2>
+            <p class="caption text-muted">
+              @if (group.category === 'hours') {
+                {{ 'badges.countHours' | t: { count: group.current } }}
+              } @else {
+                {{ 'badges.countVisits' | t: { count: group.current } }}
+              }
+            </p>
+          </div>
+        </div>
+
+        <div class="badge-grid">
+          @for (badge of group.badges; track badge.value) {
+            <app-milestone-badge [category]="group.category" [item]="badge" />
+          }
+        </div>
+      </section>
+    }
+  </div>
+</div>

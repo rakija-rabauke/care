@@ -1,5 +1,7 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
-import { CARED_PERSONS, CONVERSATIONS, CaredPerson, Conversation, HELPERS, HelpRequest, Helper, REQUESTS, Role, TODAY, USERS } from './mock-data';
+import { CARED_PERSONS, CONVERSATIONS, CaredPerson, Conversation, HELPERS, HelpRequest, HelpType, Helper, REQUESTS, Role, TODAY, USERS } from './mock-data';
+import { BadgeGroup, HOUR_BASE_MILESTONES, VISIT_BASE_MILESTONES, buildBadgeGroup, durationHours } from './badges';
+import { HELP_TYPES } from './help-types';
 
 const VOLUNTEER_ID = 'isabella';
 const ROLE_KEY = 'care-role';
@@ -49,6 +51,45 @@ export class Data {
   );
 
   readonly unreadMessages = computed(() => this.conversations().reduce((sum, c) => sum + c.unread, 0));
+
+  readonly volunteerStats = computed(() => {
+    const volunteer = USERS.volunteer;
+    const counts: Record<HelpType, number> = {
+      company: volunteer.baselineVisits?.company ?? 0,
+      escort: volunteer.baselineVisits?.escort ?? 0,
+      everyday: volunteer.baselineVisits?.everyday ?? 0,
+    };
+    let hours = volunteer.baselineHours ?? 0;
+
+    const doneRequests = this.requests().filter(
+      (r) => r.helperId === VOLUNTEER_ID && r.status === 'done',
+    );
+
+    for (const r of doneRequests) {
+      counts[r.type] += 1;
+      hours += durationHours(r.start, r.end);
+    }
+
+    const totalVisits = counts['company'] + counts['escort'] + counts['everyday'];
+    const roundedHours = Math.round(hours * 10) / 10;
+
+    const groups: BadgeGroup[] = [
+      ...HELP_TYPES.map((type) =>
+        buildBadgeGroup(type, counts[type], VISIT_BASE_MILESTONES, 50),
+      ),
+      buildBadgeGroup('hours', roundedHours, HOUR_BASE_MILESTONES, 500, 'h'),
+    ];
+
+    const latestUnlocked = groups
+      .map((g) => {
+        const unlocked = g.badges.filter((b) => b.status === 'unlocked');
+        const top = unlocked[unlocked.length - 1];
+        return top ? { category: g.category, badge: top } : null;
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+
+    return { counts, totalVisits, hours: roundedHours, groups, latestUnlocked };
+  });
 
   constructor() { 
     effect(() => {

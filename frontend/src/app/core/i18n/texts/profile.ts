@@ -42,7 +42,23 @@ export const PROFILE_DE = {
   'profile.download': 'Meine Daten herunterladen',
   'profile.downloadDone': 'Wir schicken Ihnen Ihre Daten per E-Mail.',
   'profile.delete': 'Konto löschen',
-  'profile.logout': 'Abmelden',
+  'profile.logout': 'Abmelden','badges.cardTitle': 'Abzeichen & Erfolge',
+  
+  'badges.viewAll': 'Alle Badges ansehen',
+  'badges.backToProfile': 'Zurück zum Profil',
+  'badges.title': 'Meine Badges & Meilensteine',
+  'badges.intro': 'Sammeln Sie Abzeichen für Ihre Besuche und geleisteten Hilfestunden in der Nachbarschaft.',
+  'badges.summary': '{visits} Besuche · {hours} Hilfestunden',
+  'badges.cat.company': 'Gesellschaft leisten',
+  'badges.cat.escort': 'Begleitung zu Terminen',
+  'badges.cat.everyday': 'Hilfe im Alltag',
+  'badges.cat.hours': 'Geleistete Hilfestunden',
+  'badges.countVisits': 'Bisher {count} Besuche abgeschlossen',
+  'badges.countHours': 'Bisher {count} Stunden geholfen',
+  'badges.unlocked': 'Erreicht',
+  'badges.goal': 'Ziel: {value}',
+  'badges.ariaUnlocked': 'Abzeichen {value} erreicht', 
+  'badges.ariaProgress': 'Abzeichen {value}: {current} von {value}'
 } as const;
 
 export const PROFILE_EN: Record<keyof typeof PROFILE_DE, string> = {
@@ -90,4 +106,21 @@ export const PROFILE_EN: Record<keyof typeof PROFILE_DE, string> = {
   'profile.downloadDone': 'We will send you your data by e-mail.',
   'profile.delete': 'Delete account',
   'profile.logout': 'Sign out',
+
+  'badges.cardTitle': 'Badges & Milestones',
+  'badges.viewAll': 'View all badges',
+  'badges.backToProfile': 'Back to profile',
+  'badges.title': 'My Badges & Milestones',
+  'badges.intro': 'Earn badges for your visits and volunteer hours in the neighbourhood.',
+  'badges.summary': '{visits} visits · {hours} volunteer hours',
+  'badges.cat.company': 'Companionship',
+  'badges.cat.escort': 'Escort to appointments',
+  'badges.cat.everyday': 'Everyday help',
+  'badges.cat.hours': 'Volunteer hours',
+  'badges.countVisits': '{count} visits completed so far',
+  'badges.countHours': '{count} hours volunteered so far',
+  'badges.unlocked': 'Unlocked',
+  'badges.goal': 'Goal: {value}',
+  'badges.ariaUnlocked': 'Badge {value} unlocked', 
+  'badges.ariaProgress': 'Badge {value}: {current} of {value}'
 };
