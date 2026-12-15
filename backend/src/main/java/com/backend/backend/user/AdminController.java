@@ -22,6 +22,6 @@ public class AdminController {
     @ResponseStatus(HttpStatus.CREATED)
     AccountController.UserDto createOrganisation(@Valid @RequestBody CreateOrganisationDto in) {
         AppUser u = accounts.create(in.email(), in.password(), Role.organisation, in.name());
-        return new AccountController.UserDto(u.getId(), u.getEmail(), u.getRole(), u.getFullName());
+        return new AccountController.UserDto(u.getId(), u.getEmail(), u.getRole(), u.getFullName(), true);
     }
 }

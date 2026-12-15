@@ -42,11 +42,18 @@ class AuthTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("a@b.at"))
                 .andExpect(jsonPath("$.role").value("relative"))
+                .andExpect(jsonPath("$.approved").value(true))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
 
         mvc.perform(post("/api/logout").session(session).with(csrf())).andExpect(status().isOk());
         assertTrue(session.isInvalid());
         mvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void newVolunteersAreNotApproved() throws Exception {
+        register("v@b.at", PASSWORD, "volunteer").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.approved").value(false));
     }
 
     @Test

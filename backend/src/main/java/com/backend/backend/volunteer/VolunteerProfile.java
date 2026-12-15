@@ -46,6 +46,18 @@ public class VolunteerProfile {
         idCheckedAt = /* policeCheckedAt = */ trainingCompletedAt = at;
     }
 
+    public String getDescription() {
+        return description;
+    }
+
+    public String getDistrict() {
+        return district;
+    }
+
+    public Point getLocation() {
+        return location;
+    }
+
     public Set<HelpType> getHelpTypes() {
         return helpTypes;
     }
