@@ -9,10 +9,12 @@ import com.backend.backend.user.UserRef;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -46,6 +48,8 @@ class RequestTests {
     private AppUserRepository users;
     @MockitoBean
     private Geocoder geocoder;
+    @Value("${care.demo.password}")
+    private String demoPassword;
 
     @Test
     void volunteerSeesTheAddressOnlyAfterAccepting() throws Exception {
@@ -167,6 +171,16 @@ class RequestTests {
     }
 
     @Test
+    void demoAdminCanLogIn() throws Exception {
+        var session = mvc.perform(post("/api/login").with(csrf()).param("email", "admin@beispiel.at").param("password", demoPassword))
+                .andExpect(status().isNoContent())
+                .andReturn().getRequest().getSession();
+        mvc.perform(get("/api/me").session((MockHttpSession) session))
+                .andExpect(jsonPath("$.role").value("admin"))
+                .andExpect(jsonPath("$.approved").value(true));
+    }
+
+    @Test
     void shortensNames() {
         assertEquals("Isabella M.", UserRef.shorten(" Isabella Maria Moser "));
         assertEquals("Isabella", UserRef.shorten("Isabella"));
@@ -192,7 +206,7 @@ class RequestTests {
 
     private ResultActions as(String email, MockHttpServletRequestBuilder request) throws Exception {
         AppUser account = users.findByEmail(email).orElseThrow();
-        return mvc.perform(request.with(csrf()).with(user(new CurrentUser(account.getId(), email, "", account.getRole()))));
+        return mvc.perform(request.with(csrf()).with(user(new CurrentUser(account.getId(), email, "", account.getRole(), account.isBlocked()))));
     }
 
     private long id(String email) {

@@ -22,7 +22,7 @@ public interface VolunteerProfileRepository extends JpaRepository<VolunteerProfi
         join volunteer_help_type t on t.help_type = r.type
         join volunteer_profile v on v.user_id = t.user_id
         join app_user u on u.id = v.user_id
-        where r.id = :requestId and v.id_checked_at is not null and v.training_completed_at is not null
+        where r.id = :requestId and u.approved_at is not null and not u.blocked
             and ST_DWithin(p.area, v.location, :radiusMeters)
         order by ST_Distance(p.area, v.location)""")
     List<Suggestion> findSuggestions(Long requestId, double radiusMeters);

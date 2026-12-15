@@ -38,4 +38,18 @@ public interface HelpRequestRepository extends JpaRepository<HelpRequest, Long> 
         update HelpRequest r set r.volunteerId = :volunteerId, r.status = confirmed, r.updatedAt = :now
         where r.id = :id and r.status = open and r.startsAt > :now""")
     int accept(Long id, Long volunteerId, Instant now);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        select r from HelpRequest r 
+        where (r.createdBy = :userId or r.caredPerson.userId = :userId)
+            and r.status in (open, confirmed) and r.endsAt > :now""")
+    List<HelpRequest> findActiveOfFamily(Long userId, Instant now);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from HelpRequest r where r.volunteerId = :volunteerId and r.status = confirmed and r.endsAt > :now")
+    List<HelpRequest> findActiveVisitsOf(Long volunteerId, Instant now);
+
+    @Query("select r from HelpRequest r where :volunteerId member of r.invited and r.status = open")
+    List<HelpRequest> findInvitationsOf(Long volunteerId);
 }

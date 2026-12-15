@@ -2,7 +2,7 @@ import { HttpErrorResponse, HttpEvent, HttpHandlerFn, HttpInterceptorFn, HttpPar
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, tap, throwError } from 'rxjs';
 import { ActivityInput } from '../activities';
-import { AuthUser, RegisterInput } from '../auth';
+import { AuthUser } from '../auth';
 import { CertificateInput } from '../certificates';
 import { FaqInput } from '../faqs';
 import { TrainingInput } from '../trainings';
@@ -12,7 +12,7 @@ const STATE_KEY = 'care-mock-backend';
 const SESSION_KEY = 'care-mock-session';
 
 /** Addresses that only exist here until the backend has them */
-const MOCKED = /^\/api\/(faqs|trainings|activities|support|organisation|admin)(\/|$)/;
+const MOCKED = /^\/api\/(faqs|trainings|activities|support|organisation|admin(?!\/users))(\/|$)/;
 
 interface Session {
   userId: number;
@@ -25,10 +25,10 @@ class MockError {
 }
 
 /**
- * Stand-in for functions the backend does not have yet: admins, organisations, approvals, blocking,
- * support chat, FAQs, training and activities. Nothing here is secure, everything stays in this browser:
- * the data in localStorage (shared by all tabs), the login of an example account in sessionStorage (one per tab).
- * Real accounts still use the real backend for registration, login and logout.
+ * Stand-in for functions the backend does not have yet: functions of organisations, support chat, FAQs,
+ * training and activities. Nothing here is secure, everything stays in this browser: the data in localStorage
+ * (shared by all tabs), the login of an example organisation in sessionStorage (one per tab).
+ * Real accounts, including admins, use the real backend for registration, login, approval and blocking.
  *
  * When the backend offers these addresses (docs/backend-api.md), delete this folder and
  * remove `mockBackendInterceptor` from app.config.ts. Nothing else has to change.
@@ -49,9 +49,7 @@ export class MockBackend {
       case '/api/logout':
         return this.logout(req, next);
       case '/api/register':
-        return (req.body as RegisterInput).role === 'organisation'
-          ? this.respond(req, () => this.registerOrganisation(req.body as RegisterInput))
-          : next(req);
+        return next(req);
     }
     return MOCKED.test(req.url) ? this.respond(req, () => this.route(req)) : next(req);
   }
@@ -98,21 +96,6 @@ export class MockBackend {
     return next(req).pipe(catchError(() => of(new HttpResponse({ status: 200 }))));
   }
 
-  private registerOrganisation(input: RegisterInput): AuthUser {
-    if (this.accountByEmail(input.email)) this.fail(409);
-    const account: MockAccount = {
-      id: this.state.nextId++,
-      email: input.email,
-      role: 'organisation',
-      fullName: input.fullName,
-      createdAt: new Date().toISOString(),
-      blocked: false,
-      approved: false,
-    };
-    this.state.accounts.push(account);
-    return this.toUser(account);
-  }
-
   // ---------- mocked addresses ----------
 
   private route(req: HttpRequest<unknown>): unknown {
@@ -133,25 +116,17 @@ export class MockBackend {
       case 'organisation':
         return path[0] === 'certificates' ? this.certificates(req, me, path[1]) : this.ownActivities(req, me, path[1]);
       default:
-        return this.admin(req, me, path);
+        return this.admin(req, path);
     }
   }
 
-  private admin(req: HttpRequest<unknown>, me: MockAccount, [area, id, action]: string[]): unknown {
+  /** Users, approval and blocking are in the real backend, see MOCKED */
+  private admin(req: HttpRequest<unknown>, [area, id, action]: string[]): unknown {
     if (area === 'activities') return this.edit('DELETE', this.state.activities, id);
     if (area === 'support') {
       return id ? this.support(req, this.account(Number(id)).id, true, action) : this.supportConversations();
     }
-    if (!id) {
-      return [...this.state.accounts]
-        .sort((a, b) => a.fullName.localeCompare(b.fullName))
-        .map((a) => ({ ...a, certificates: this.state.certificates.filter((c) => c.email === a.email) }));
-    }
-    const account = this.account(Number(id));
-    if (action === 'approval') account.approved = true;
-    else if (account.id === me.id) this.fail(400);
-    else account.blocked = req.method === 'PUT';
-    return null;
+    return this.fail(404);
   }
 
   /** Chat between one user and the team, seen from one of the two sides */

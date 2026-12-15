@@ -21,7 +21,6 @@ export interface MockState {
 }
 
 /** Ids of the example accounts. */
-const ADMIN = 900001;
 const ORGANISATION = 900002;
 const NEW_ORGANISATION = 900003;
 const VOLUNTEER = 900004;
@@ -119,7 +118,6 @@ const FAQS: Faq[] = [
 export const initialState = (): MockState => ({
   nextId: 910000,
   accounts: [
-    account(ADMIN, 'admin@beispiel.at', 'admin', 'C.A.R.E. Team'),
     account(ORGANISATION, 'organisation@beispiel.at', 'organisation', 'Pflegedienst Beispiel'),
     account(NEW_ORGANISATION, 'neu@beispiel.at', 'organisation', 'Neue Organisation', false),
     account(VOLUNTEER, 'helfer@beispiel.at', 'volunteer', 'Vera Vogel', false),

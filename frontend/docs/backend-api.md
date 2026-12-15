@@ -9,7 +9,7 @@ All backend functions for the whole frontend, compared with the backend as of De
 
 | Area | Backend | Frontend now |
 |---|---|---|
-| [Register, login, logout, own account](#roles-and-accounts) | change | real backend, mock for admins and organisations |
+| [Register, login, logout, own account](#roles-and-accounts) | change | real backend, mock only for the example organisations |
 | [Profile and notifications](#profile-and-notifications) | change / new | partly empty, settings only in the browser |
 | [Cared persons](#cared-persons) | exists | real backend |
 | [Requests and visits](#requests-and-visits) | exists (without `rated`) | real backend |
@@ -19,7 +19,7 @@ All backend functions for the whole frontend, compared with the backend as of De
 | [Points and badges](#points-and-badges-volunteer) | exists | real backend |
 | [Messages between users](#messages-between-users) | new | example data in the code |
 | [Contact form](#contact-form) | new | nothing is sent |
-| [Admin](#admin-admin) | new | mock backend |
+| [Admin](#admin-admin) | exists (without deleting activities) | real backend, deleting activities still mock |
 | [Support chat](#support-chat) | new | mock backend |
 | [FAQs and training](#faqs-and-training) | new | mock backend |
 | [Group activities](#group-activities) | new | mock backend |
@@ -27,7 +27,7 @@ All backend functions for the whole frontend, compared with the backend as of De
 
 What "Frontend now" means for the switch to the real backend:
 
-- **Mock backend:** the frontend already sends these requests, and `src/app/core/mock-backend/` answers them in the browser. When the backend has them, delete that folder and remove `mockBackendInterceptor` from `src/app/app.config.ts`. Pages and services stay as they are. This also works step by step: take single areas out of `MOCKED` in `mock-backend.ts`. Login and accounts (roles, approval, blocking) should move together.
+- **Mock backend:** the frontend already sends these requests, and `src/app/core/mock-backend/` answers them in the browser. When the backend has them, delete that folder and remove `mockBackendInterceptor` from `src/app/app.config.ts`. Pages and services stay as they are. This also works step by step: take single areas out of `MOCKED` in `mock-backend.ts`. Accounts, approval and blocking already use the real backend; the mock still has example organisations (`organisation@beispiel.at`), which only exist in the browser.
 - **Example data in the code:** `src/app/core/data.ts` uses the conversations in `src/app/core/mock-data.ts` and sends no requests for them yet. The addresses and fields below are a proposal and can still be changed together.
 
 ## Conventions
@@ -52,22 +52,26 @@ The other roles stay as they are: `relative` (cares for somebody), `volunteer`, 
 
 | Request | Body | Answer | Backend |
 |---|---|---|---|
-| `POST /api/register` | `{email, password, role, fullName}` | `201`; `409` if the e-mail address is taken, `400` if invalid | change |
-| `POST /api/login` | form data `email`, `password` | empty; `401` if wrong, `423` if blocked | change |
+| `POST /api/register` | `{email, password, role, fullName}` | `201`; `409` if the e-mail address is taken, `400` if invalid | exists |
+| `POST /api/login` | form data `email`, `password` | empty; `401` if wrong, `423` if blocked | exists |
 | `POST /api/logout` | | empty | exists |
 | `GET /api/me` | | `{id, email, role, fullName, approved, phone?, district?, familyContact?}` | change |
 
-Changes compared to the current backend:
+How it works:
 
-- `/api/admin/**` is for `admin`. At the moment it is for `organisation`.
-- Nobody can register as `admin`, so the first admin account has to be created another way.
-- `POST /api/register` also accepts `organisation`. For an organisation, `fullName` is its name. The limits stay the same: password 8 characters to 72 bytes, name max. 255.
-- `volunteer` and `organisation` need the approval of an admin. All other roles are always approved.
-- `GET /api/me` also returns `approved: boolean` and the profile fields (see [Profile and notifications](#profile-and-notifications)).
-- `POST /api/login` answers `423` if the account is blocked. Check the password first, so that only the owner learns about the block.
+- `/api/admin/**` is only for `admin`.
+- Nobody can register as `admin`. Locally the demo admin `admin@beispiel.at` exists (see README), on the server a user is promoted in the database.
+- `POST /api/register` also accepts `organisation`. For an organisation, `fullName` is its name. Limits: password 8 characters to 72 bytes, name max. 255.
+- `volunteer` and `organisation` need the approval of an admin (`app_user.approved_at`). All other roles are always approved.
+- `GET /api/me` returns `approved: boolean`.
+- `POST /api/login` answers `423` if the account is blocked. The password is checked first, so that only the owner learns about the block.
 - A blocked user with a running session gets `401` for every request. The frontend then goes to the login page.
 - Blocking an account also cancels its requests or visits, see [Blocking an account](#blocking-an-account).
-- `/api/organisation/**` and editing FAQs and training answer `403` until the organisation is approved.
+
+Still missing:
+
+- `GET /api/me` does not return the profile fields yet (see [Profile and notifications](#profile-and-notifications)).
+- `/api/organisation/**` and editing FAQs and training should answer `403` until the organisation is approved. These areas are still in the mock backend.
 
 ## Profile and notifications
 
@@ -158,7 +162,7 @@ The backend also cancels or reopens requests by itself when an account is blocke
 - After accepting, the frontend loads `GET /api/requests/{id}` and shows the address.
 - After accepting, the page of the family changes within 10 seconds. An e-mail or text message is still missing, although the pages promise one ("We will send you a message as soon as someone accepts").
 
-**Approval:** at the moment `/api/nearby` checks the dates in `volunteer_profile`, but nothing in the backend creates this profile or sets the dates, so every new volunteer gets `403` and `approved: false`. Only the demo accounts (see README) have a profile. The approval by an admin has to open `/api/nearby` too. See also [open questions](#open-questions).
+**Approval:** `/api/nearby` and accepting answer `403` until an admin has approved the volunteer. Approved volunteers who are not blocked also appear in suggestions and helper profiles. Nothing in the backend creates the `volunteer_profile` yet, so an approved volunteer without a profile sees no requests (an empty list). Only the demo accounts (see README) have a profile. See also [open questions](#open-questions).
 
 ## Helpers
 
@@ -243,7 +247,7 @@ The frontend will ask for new messages every 10 seconds, as in the support chat.
 | `PUT /api/admin/users/{id}/approval` | | empty; `400` if the role needs no approval |
 | `PUT /api/admin/users/{id}/block` | | empty; `400` for the own account; also cancels or reopens requests, see below |
 | `DELETE /api/admin/users/{id}/block` | | empty |
-| `DELETE /api/admin/activities/{id}` | | empty |
+| `DELETE /api/admin/activities/{id}` | | empty; still missing, comes with [group activities](#group-activities) |
 
 ### Blocking an account
 
@@ -256,7 +260,7 @@ When an account is blocked, the backend automatically cancels all its visits and
 - **Together:** blocking and changing the requests belong in one transaction, so that no visit with a blocked person stays confirmed.
 - **Unblocking** does not bring cancelled requests or visits back.
 
-This is still missing: accounts can only be blocked in the mock backend, which does not change the requests in the real backend.
+`certificates` is always an empty list until [training certificates](#training-certificates) exist.
 
 ## Support chat
 
@@ -318,7 +322,6 @@ An organisation confirms that a volunteer has completed a training. It finds the
 
 What the functions above need in addition to the current tables:
 
-- `app_user`: role `admin` (the check only allows the other four), approved, blocked
 - Ratings
 - Messages between users and messages with the team, both with a read status
 - FAQs and trainings with last editor and date
@@ -332,7 +335,7 @@ The frontend has no page for these points yet, or the texts promise more than th
 | Topic | Question |
 |---|---|
 | Volunteer profile | Description, district, location, types of help and availability are needed for helpers and nearby requests, but there is no form for them. Who enters them, and when? |
-| Documents of volunteers | The registration says that volunteers upload their ID and show a police record. There is no upload. The check of the police record is commented out in `VolunteerProfile.isChecked()`. |
+| Documents of volunteers | The registration says that volunteers upload their ID and show a police record. There is no upload. The dates in `volunteer_profile` (`id_checked_at`, `police_checked_at`, `training_completed_at`) are kept, but no longer decide anything: the approval by an admin does. |
 | Phone number | Needed for text messages and the family contact, but nobody can enter it. |
 | Account of a person with dementia | How is a `self` account connected to a cared person (`cared_person.user_id`)? Without this link the calendar stays empty. |
 | Confirmation e-mail | The registration says that an e-mail was sent to confirm the account. Should the backend send it, or do we change the text? |

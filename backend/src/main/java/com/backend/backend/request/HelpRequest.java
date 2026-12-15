@@ -120,4 +120,8 @@ public class HelpRequest {
         status = RequestStatus.open;
         updatedAt = Instant.now();
     }
+
+    public void uninvite(Long volunteerId) {
+        invited.remove(volunteerId);
+    }
 }

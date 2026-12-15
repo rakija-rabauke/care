@@ -1,8 +1,6 @@
 package com.backend.backend.user;
 
 import com.backend.backend.security.CurrentUser;
-import com.backend.backend.volunteer.VolunteerProfile;
-import com.backend.backend.volunteer.VolunteerProfileRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -26,14 +24,12 @@ public class AccountController {
 
     private final AppUserRepository users;
     private final AccountService accounts;
-    private final VolunteerProfileRepository volunteers;
 
-    private static final Set<Role> ALLOWED_USER_ROLES = EnumSet.of(Role.relative, Role.volunteer, Role.self);
+    private static final Set<Role> ALLOWED_USER_ROLES = EnumSet.of(Role.relative, Role.volunteer, Role.self, Role.organisation);
 
-    AccountController(AppUserRepository users, AccountService accounts, VolunteerProfileRepository volunteers) {
+    AccountController(AppUserRepository users, AccountService accounts) {
         this.users = users;
         this.accounts = accounts;
-        this.volunteers = volunteers;
     }
 
     @PostMapping("/register")
@@ -49,8 +45,6 @@ public class AccountController {
     }
 
     private UserDto dto(AppUser u) {
-        boolean approved = u.getRole() != Role.volunteer
-                || volunteers.findById(u.getId()).map(VolunteerProfile::isChecked).orElse(false);
-        return new UserDto(u.getId(), u.getEmail(), u.getRole(), u.getFullName(), approved);
+        return new UserDto(u.getId(), u.getEmail(), u.getRole(), u.getFullName(), u.isApproved());
     }
 }

@@ -33,10 +33,24 @@ describe('MockBackend', () => {
   const post = <T>(url: string, body: unknown = null) => firstValueFrom(http.post<T>(url, body));
   const put = (url: string) => firstValueFrom(http.put(url, null));
 
+  /** Login of an account that the real backend knows */
+  const loginReal = async (user: { id: number; role: string }) => {
+    const done = auth.login(`${user.role}@b.at`, 'geheim123');
+    real.expectOne('/api/login').flush(null, { status: 204, statusText: 'No Content' });
+    await Promise.resolve();
+    real.expectOne('/api/me').flush({ ...user, email: `${user.role}@b.at`, fullName: 'Test', approved: true });
+    await done;
+  };
+
   it('logs in example accounts without the real backend', async () => {
-    await auth.login('admin@beispiel.at', 'egal');
-    expect(auth.isAdmin()).toBe(true);
-    expect((await get<unknown[]>('/api/admin/users')).length).toBe(5);
+    await auth.login('organisation@beispiel.at', 'egal');
+    expect(auth.user()?.role).toBe('organisation');
+  });
+
+  it('has no example admin, admins are real accounts', async () => {
+    const done = auth.login('admin@beispiel.at', 'demo1234');
+    real.expectOne('/api/login').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await expect(done).rejects.toMatchObject({ status: 401 });
   });
 
   it('uses the real backend for real accounts', async () => {
@@ -48,41 +62,47 @@ describe('MockBackend', () => {
     expect(auth.user()).toMatchObject({ id: 3, approved: true });
   });
 
-  it('registers an organisation that works after the approval', async () => {
-    await auth.register({ email: 'org@b.at', password: 'geheim123', role: 'organisation', fullName: 'Org' });
-    expect(localStorage.getItem('care-mock-backend')).not.toContain('geheim123');
-    await auth.login('org@b.at', 'geheim123');
-    expect(auth.home()).toBe('/pending');
-    const id = auth.user()!.id;
-    await auth.login('admin@beispiel.at', 'x');
-    await put(`/api/admin/users/${id}/approval`);
-    await auth.login('org@b.at', 'geheim123');
-    expect(auth.home()).toBe('/manage/activities');
+  it('sends registrations of organisations to the backend', async () => {
+    const done = auth.register({ email: 'org@b.at', password: 'geheim123', role: 'organisation', fullName: 'Org' });
+    real.expectOne('/api/register').flush({ id: 7, email: 'org@b.at', role: 'organisation', fullName: 'Org', approved: false });
+    await done;
+    expect(localStorage.getItem('care-mock-backend') ?? '').not.toContain('org@b.at');
   });
 
-  it('logs out blocked users and does not let them in again', async () => {
-    await auth.login('organisation@beispiel.at', 'x');
-    const id = auth.user()!.id;
-    await auth.login('admin@beispiel.at', 'x');
-    await expect(put(`/api/admin/users/${auth.user()!.id}/block`)).rejects.toMatchObject({ status: 400 });
-    await put(`/api/admin/users/${id}/block`);
-    await expect(auth.login('organisation@beispiel.at', 'x')).rejects.toMatchObject({ status: 423 });
+  it('sends user management to the backend and keeps the rest of the admin area here', async () => {
+    await loginReal({ id: 1, role: 'admin' });
+
+    const users = get('/api/admin/users');
+    real.expectOne('/api/admin/users').flush([]);
+    expect(await users).toEqual([]);
+
+    const approval = put('/api/admin/users/5/approval');
+    real.expectOne('/api/admin/users/5/approval').flush(null);
+    await approval;
+
+    const block = put('/api/admin/users/5/block');
+    real.expectOne('/api/admin/users/5/block').flush(null);
+    await block;
+
+    // still answered here: afterEach checks that nothing else went to the real backend
+    expect(await get<unknown[]>('/api/admin/support')).not.toHaveLength(0);
+    await firstValueFrom(http.delete('/api/admin/activities/1'));
   });
 
   it('connects the chat of a user with the team', async () => {
     await auth.login('organisation@beispiel.at', 'x');
     const id = auth.user()!.id;
     await post('/api/support', { text: 'Hallo' });
-    await auth.login('admin@beispiel.at', 'x');
+    await loginReal({ id: 1, role: 'admin' });
     expect(await get('/api/admin/support')).toMatchObject([{ userId: id, lastText: 'Hallo', unread: 1 }, {}]);
     await post(`/api/admin/support/${id}/read`);
     expect(await get('/api/admin/support')).toMatchObject([{ unread: 0 }, {}]);
   });
 
   it('lets organisations only change their own activities', async () => {
-    await auth.register({ email: 'org@b.at', password: 'geheim123', role: 'organisation', fullName: 'Org' });
-    await auth.login('org@b.at', 'geheim123');
+    await loginReal({ id: 2, role: 'organisation' });
     expect(await get('/api/organisation/activities')).toEqual([]);
     await expect(firstValueFrom(http.delete('/api/organisation/activities/1'))).rejects.toMatchObject({ status: 404 });
   });
+
 });

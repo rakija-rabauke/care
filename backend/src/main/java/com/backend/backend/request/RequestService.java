@@ -154,7 +154,7 @@ public class RequestService {
     }
 
     private boolean isChecked(Long volunteerId) {
-        return volunteers.findById(volunteerId).map(VolunteerProfile::isChecked).orElse(false);
+        return users.isActiveVolunteer(volunteerId);
     }
 
     private HelpRequest requireOwn(Long userId, Optional<HelpRequest> request) {
@@ -163,5 +163,13 @@ public class RequestService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         return r;
+    }
+
+    @Transactional
+    public void releaseBlocked(Long userId) {
+        Instant now = Instant.now();
+        requests.findActiveOfFamily(userId, now).forEach(HelpRequest::cancel);
+        requests.findActiveVisitsOf(userId, now).forEach(HelpRequest::reopen);
+        requests.findInvitationsOf(userId).forEach(r -> r.uninvite(userId));
     }
 }

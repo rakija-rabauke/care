@@ -66,6 +66,7 @@ Created once on the first start, with example requests around that day. The pass
 
 | E-mail | Role |
 |---|---|
+| `admin@beispiel.at` | admin |
 | `james.s@beispiel.at` | relative, cares for Eva and Josef |
 | `anna.f@beispiel.at`, `walter.b@beispiel.at` | relatives |
 | `isabella.m@beispiel.at`, `thomas.k@beispiel.at`, `sabine.r@beispiel.at` | checked volunteers |
@@ -74,7 +75,7 @@ Created once on the first start, with example requests around that day. The pass
 
 Use the last three to start without example data: they only see the requests that Peter creates.
 
-`admin@beispiel.at` and `organisation@beispiel.at` only exist in the browser (mock backend) and accept every password.
+`organisation@beispiel.at` only exists in the browser (mock backend) and accepts every password.
 
 For new dates, delete the local database with `docker compose down -v` and start again.
 

@@ -18,18 +18,24 @@ public class DemoData implements ApplicationRunner {
     private final AccountService accounts;
     private final DataSource dataSource;
     private final String password;
+    private final boolean admin;
 
-    DemoData(AppUserRepository users, AccountService accounts, DataSource dataSource, @Value("${care.demo.password}") String password) {
+    DemoData(AppUserRepository users, AccountService accounts, DataSource dataSource, @Value("${care.demo.password}") String password, @Value("${care.demo.admin:false}") boolean admin) {
         this.users = users;
         this.accounts = accounts;
         this.dataSource = dataSource;
         this.password = password;
+        this.admin = admin;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (password.isBlank() || users.findByEmail("james.s@beispiel.at").isPresent()) return;
+        if (password.isBlank()) return;
+        if (admin && users.findByEmail("admin@beispiel.at").isEmpty()) {
+            accounts.create("admin@beispiel.at", password, Role.admin, "C.A.R.E Team");
+        }
+        if (users.findByEmail("james.s@beispiel.at").isPresent()) return;
         accounts.create("james.s@beispiel.at", password, Role.relative, "James S.");
         accounts.create("anna.f@beispiel.at", password, Role.relative, "Anna F.");
         accounts.create("walter.b@beispiel.at", password, Role.relative, "Walter B.");
