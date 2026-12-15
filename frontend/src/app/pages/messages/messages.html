@@ -53,8 +53,8 @@
             @if (c.helperId) {
               <span class="verified"><app-icon name="shield" [size]="20" />{{ 'common.verified' | t }}</span>
             }
-            @if (request(); as r) {
-              <span class="caption text-muted">{{ 'messages.about' | t: { title: r.title } }}</span>
+            @if (c.requestTitle; as title) {
+              <span class="caption text-muted">{{ 'messages.about' | t: { title } }}</span>
             }
           </div>
           @if (c.helperId) {
@@ -70,7 +70,7 @@
                 <span>{{ m.text }}</span>
               </li>
             } @empty {
-              <li class="text-muted">{{ 'messages.teamEmpty' | t }}</li>
+              <li class="text-muted">{{ (c.id === 'team' ? 'messages.teamEmpty' : 'messages.start') | t }}</li>
             }
           </ol>
         </div>
@@ -82,6 +82,7 @@
               #field
               id="message"
               rows="3"
+              maxlength="4000"
               [value]="draft()"
               (input)="draft.set($any($event.target).value)"
               [attr.aria-invalid]="error() ? true : null"

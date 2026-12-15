@@ -43,9 +43,10 @@ describe('RequestDetail', () => {
 
   it('shows suggestions for an open request and invites a helper', async () => {
     const { el, click } = await open(request());
-    http.expectOne('/api/requests/1/suggestions').flush([{ ...ISABELLA, distanceKm: 1.1, district: 'Linz-Urfahr' }]);
+    http.expectOne('/api/requests/1/suggestions').flush([{ ...ISABELLA, distanceKm: 1.1, district: 'Linz-Urfahr', rating: 4.5, reviewCount: 2 }]);
     await settle();
     expect(el.querySelector('app-helper-card')?.textContent).toContain('1,1 km');
+    expect(el.querySelector('app-helper-card')?.textContent).toContain('4,5 von 5 Sternen (2)');
     await click('app-helper-card button');
     http.expectOne({ method: 'PUT', url: '/api/requests/1/invitations/7' }).flush(null, NO_CONTENT);
     await answerLoad(http, [request({ invited: [7] })]);
@@ -67,5 +68,19 @@ describe('RequestDetail', () => {
   it('does not offer it for past visits', async () => {
     const { el } = await open(request({ status: 'done', date: inDays(-3), helper: ISABELLA }));
     expect(el.querySelector('app-confirm-button')).toBeNull();
+  });
+
+  it('shows the report of the volunteer and asks for a rating', async () => {
+    const report = { tookPlace: true, mood: 'mixed', food: 'enough', comment: 'Eva war müde.' } as const;
+    const { el } = await open(request({ status: 'done', date: inDays(-3), helper: ISABELLA, report }));
+    expect(el.textContent).toContain('Bericht von Isabella M.');
+    expect(el.textContent).toContain('Wechselhaft');
+    expect(el.textContent).toContain('Eva war müde.');
+    expect(el.querySelector('a[href^="/rate"]')).toBeTruthy();
+  });
+
+  it('asks for a rating only once', async () => {
+    const { el } = await open(request({ status: 'done', date: inDays(-3), helper: ISABELLA, rated: true }));
+    expect(el.querySelector('a[href^="/rate"]')).toBeNull();
   });
 });

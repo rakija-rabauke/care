@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { initials } from '../../core/format';
 import { HELP_TYPE_ICON } from '../../core/help-types';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
-import { Helper, Weekday } from '../../core/mock-data';
+import { Helper, Review, Weekday } from '../../core/mock-data';
 import { Icon } from '../../shared/icon/icon';
 
 @Component({
@@ -27,6 +27,14 @@ export class HelperProfile {
 
   protected dayParts(helper: Helper, day: Weekday): string {
     return helper.availability[day].map((part) => this.i18n.t(`daypart.${part}`)).join(', ');
+  }
+
+  protected praise(review: Review): string {
+    return review.good.map((g) => this.i18n.t(`rate.${g}`)).join(', ');
+  }
+
+  protected date(iso: string): string {
+    return new Intl.DateTimeFormat(this.i18n.locale(), { dateStyle: 'medium' }).format(new Date(iso));
   }
 
   protected back(): void {

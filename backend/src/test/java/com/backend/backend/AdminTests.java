@@ -1,11 +1,14 @@
 package com.backend.backend;
 
+import com.backend.backend.common.Geo;
 import com.backend.backend.request.HelpRequestRepository;
 import com.backend.backend.request.RequestStatus;
 import com.backend.backend.security.CurrentUser;
 import com.backend.backend.user.AppUser;
 import com.backend.backend.user.AppUserRepository;
 import com.backend.backend.user.Role;
+import com.backend.backend.volunteer.VolunteerProfile;
+import com.backend.backend.volunteer.VolunteerProfileRepository;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,6 +56,8 @@ class AdminTests {
     @Autowired
     private HelpRequestRepository requests;
     @Autowired
+    private VolunteerProfileRepository volunteers;
+    @Autowired
     private EntityManager em;
 
     private AppUser admin;
@@ -77,8 +82,15 @@ class AdminTests {
     }
 
     @Test
+    void volunteersNeedAProfileBeforeApproval() throws Exception {
+        long id = register("v@b.at", "volunteer");
+        asAdmin(put("/api/admin/users/" + id + "/approval")).andExpect(status().isConflict());
+    }
+
+    @Test
     void approvalUnlocksRequestsForVolunteers() throws Exception {
         long id = register("v@b.at", "volunteer");
+        volunteers.saveAndFlush(new VolunteerProfile(id, "Wien", Geo.point(16.37, 48.21)));
         MockHttpSession session = login("v@b.at", 204);
         mvc.perform(get("/api/nearby").session(session)).andExpect(status().isForbidden());
 

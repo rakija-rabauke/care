@@ -8,11 +8,12 @@ import { Icon } from '../../shared/icon/icon';
 import { LogoutButton } from '../../shared/logout-button/logout-button';
 import { ToggleSwitch } from '../../shared/toggle-switch/toggle-switch';
 import { CaredPersons } from './cared-persons';
+import { VolunteerProfileForm } from './volunteer-profile';
 import { MilestoneBadge } from '../../shared/milestone-badge/milestone-badge';
 
 @Component({
   selector: 'app-profile',
-  imports: [RouterLink, CaredPersons, Icon, LogoutButton, ToggleSwitch, TranslatePipe, MilestoneBadge],
+  imports: [RouterLink, CaredPersons, VolunteerProfileForm, Icon, LogoutButton, ToggleSwitch, TranslatePipe, MilestoneBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.html',
 })

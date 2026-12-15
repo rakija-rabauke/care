@@ -11,6 +11,8 @@ export interface AuthUser {
   role: UserRole;
   fullName: string;
   approved: boolean;
+  /** Only for volunteers: district, types of help and times are saved */
+  hasProfile?: boolean;
 }
 
 export interface RegisterInput {
@@ -60,7 +62,8 @@ export class Auth {
     await this.loadMe();
   }
 
-  private async fetchMe(): Promise<void> {
+  /** Also used to see the approval without a new login */
+  async fetchMe(): Promise<void> {
     this.currentUser.set(await firstValueFrom(this.http.get<AuthUser>('/api/me')));
   }
 

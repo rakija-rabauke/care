@@ -1,7 +1,7 @@
 import {HttpClient} from '@angular/common/http';
 import {Injectable, computed, effect, inject, signal, untracked} from '@angular/core';
 import {firstValueFrom} from 'rxjs';
-import { CONVERSATIONS, CaredPerson, Conversation, HelpRequest, HelpType, NearbyRequest, Role, TODAY, UserProfile } from './mock-data';
+import { CaredPerson, Conversation, Food, HelpRequest, HelpType, Mood, NearbyRequest, Praise, Role, TODAY, UserProfile, VolunteerProfile } from './mock-data';
 import {BadgeGroup, HOUR_BASE_MILESTONES, VISIT_BASE_MILESTONES, buildBadgeGroup} from './badges';
 import {HELP_TYPES} from './help-types';
 import {Auth} from './auth';
@@ -21,6 +21,31 @@ interface Stats {
   hours: number;
 }
 const NO_STATS: Stats = {points: 0, visits: {company: 0, escort: 0, everyday: 0}, hours: 0};
+
+/** Answer of /api/conversations */
+interface ConversationDto {
+  userId: number;
+  name: string;
+  role: Role;
+  requestTitle: string | null;
+  unread: number;
+  messages: { id: number; fromMe: boolean; text: string; sentAt: string }[];
+}
+
+export interface RatingInput {
+  stars: number;
+  good: Praise[];
+  comment: string;
+  isPublic: boolean;
+}
+
+export interface ReportInput {
+  tookPlace: boolean;
+  stars: number;
+  mood: Mood | null;
+  food: Food | null;
+  comment: string;
+}
 
 /** Answer of /api/nearby */
 type NearbyDto = Omit<NearbyRequest, 'date' | 'start' | 'end' | 'status' | 'area'> & {
@@ -68,7 +93,9 @@ export class Data {
   readonly requests = signal<HelpRequest[]>([]);
   private readonly nearby = signal<NearbyRequest[]>([]);
   private readonly stats = signal<Stats>(NO_STATS);
-  private readonly mockConversations = signal<Conversation[]>(structuredClone(CONVERSATIONS));
+  private readonly chats = signal<ConversationDto[]>([]);
+  /** Opened, but nothing has been written yet */
+  private readonly newChat = signal<ConversationDto | null>(null);
   private readonly teamConversation = computed<Conversation>(() => {
     const messages = this.support.messages();
     const last = messages.at(-1);
@@ -77,7 +104,7 @@ export class Data {
       name: 'C.A.R.E. Team',
       initials: 'CA',
       helperId: null,
-      requestId: null,
+      requestTitle: null,
       unread: this.support.unread(),
       lastDate: last ? toIso(new Date(last.sentAt)) : '',
       messages: messages.map((m) => ({
@@ -89,10 +116,12 @@ export class Data {
     };
   });
 
-  readonly conversations = computed(() =>
-    this.auth.user()?.email === 'james.s@beispiel.at' ? [...this.mockConversations(), this.teamConversation()] : [this.teamConversation()],
-  );
-  readonly ratedVisits = signal<number[]>([]);
+  readonly conversations = computed(() => {
+    const chats = this.chats();
+    const newChat = this.newChat();
+    const all = newChat && !chats.some((c) => c.userId === newChat.userId) ? [newChat, ...chats] : chats;
+    return [...all.map((c) => this.toConversation(c)), this.teamConversation()];
+  });
 
   readonly visitsOfUser = computed(() => this.requests().filter((r) => r.status !== 'cancelled'));
   readonly cancelledRequests = computed(() => this.requests().filter((r) => r.status === 'cancelled'));
@@ -191,15 +220,31 @@ export class Data {
     return !!request.helper && request.helper.id === this.auth.user()?.id;
   }
 
-  rate(requestId: number): void {
-    this.ratedVisits.update((ids) => [...ids, requestId]);
+  /** The family rates the volunteer */
+  async rate(requestId: number, input: RatingInput): Promise<void> {
+    await firstValueFrom(this.http.post(`/api/requests/${requestId}/rating`, input));
+    await this.load();
+  }
+
+  /** The volunteer tells the family how the visit was */
+  async report(requestId: number, input: ReportInput): Promise<void> {
+    await firstValueFrom(this.http.post(`/api/requests/${requestId}/report`, input));
+    await this.load();
   }
 
   /** A past visit with a volunteer that has not been rated yet. */
   canRate(request: HelpRequest): boolean {
-    return (
-      this.role() !== 'self' && request.status !== 'cancelled' && request.helper !== null && request.date <= TODAY && !this.ratedVisits().includes(request.id)
-    );
+    return this.role() !== 'self' && request.status === 'done' && !request.rated;
+  }
+
+  volunteerProfile(): Promise<VolunteerProfile | null> {
+    return firstValueFrom(this.http.get<VolunteerProfile | null>('/api/me/volunteer-profile'));
+  }
+
+  async saveVolunteerProfile(profile: VolunteerProfile): Promise<void> {
+    await firstValueFrom(this.http.put('/api/me/volunteer-profile', profile));
+    await this.auth.fetchMe();
+    await this.load();
   }
 
   request(id: number): HelpRequest | undefined {
@@ -213,22 +258,46 @@ export class Data {
   /** Rejects if the message could not be sent */
   async sendMessage(conversationId: string, text: string): Promise<void> {
     if (conversationId === TEAM_CONVERSATION) return this.support.send(text);
-    const time = new Intl.DateTimeFormat('de-AT', {hour: '2-digit', minute: '2-digit'}).format(new Date());
-    this.mockConversations.update((list) =>
-      list.map((c) =>
-        c.id === conversationId
-          ? {...c, messages: [...c.messages, {fromMe: true, author: this.user().firstName, time, text}]}
-          : c,
-      ),
-    );
+    await firstValueFrom(this.http.post(`/api/conversations/${conversationId}`, {text}));
+    await this.load();
   }
 
-  markRead(conversationId: string): void {
-    if (conversationId === TEAM_CONVERSATION) {
-      void this.support.markRead();
-      return;
+  /** Opens a conversation that may not have messages yet. Nothing happens if the two may not write to each other. */
+  async openConversation(id: string): Promise<void> {
+    try {
+      this.newChat.set(await firstValueFrom(this.http.get<ConversationDto>(`/api/conversations/${id}`)));
+    } catch {
+      // the page shows the list
     }
-    this.mockConversations.update((list) => list.map((c) => (c.id === conversationId && c.unread ? {...c, unread: 0} : c)));
+  }
+
+  async markRead(conversationId: string): Promise<void> {
+    if (conversationId === TEAM_CONVERSATION) return this.support.markRead();
+    this.chats.update((list) => list.map((c) => (String(c.userId) === conversationId ? {...c, unread: 0} : c)));
+    try {
+      await firstValueFrom(this.http.post(`/api/conversations/${conversationId}/read`, null));
+    } catch {
+      // stays unread on the server and is marked again with the next load
+    }
+  }
+
+  private toConversation(c: ConversationDto): Conversation {
+    const last = c.messages.at(-1);
+    return {
+      id: String(c.userId),
+      name: c.name,
+      initials: initials(c.name),
+      helperId: c.role === 'volunteer' ? c.userId : null,
+      requestTitle: c.requestTitle,
+      unread: c.unread,
+      lastDate: last ? toIso(new Date(last.sentAt)) : '',
+      messages: c.messages.map((m) => ({
+        fromMe: m.fromMe,
+        author: c.name,
+        time: messageTime(m.sentAt, this.i18n.locale()),
+        text: m.text,
+      })),
+    };
   }
 
   private async load(): Promise<void> {
@@ -236,11 +305,14 @@ export class Data {
     const role = this.role();
     const get = <T>(url: string) => firstValueFrom(this.http.get<T>(url));
     try {
-      const [requests, persons, nearby, stats] = await Promise.all([
+      // an admin may have approved the account in the meantime
+      if (role === 'volunteer' && !this.auth.approved()) await this.auth.fetchMe();
+      const [requests, persons, nearby, stats, chats] = await Promise.all([
         get<HelpRequest[]>('/api/requests'),
         role === 'relative' ? get<CaredPerson[]>('/api/cared-persons') : [],
-        role === 'volunteer' && this.auth.user()?.approved ? get<NearbyDto[]>(`/api/nearby?radiusKm=${MAX_RADIUS_KM}`) : [],
+        role === 'volunteer' && this.auth.approved() ? get<NearbyDto[]>(`/api/nearby?radiusKm=${MAX_RADIUS_KM}`) : [],
         role === 'volunteer' ? get<Stats>('/api/me/stats') : NO_STATS,
+        role === 'self' ? [] : get<ConversationDto[]>('/api/conversations'),
       ]);
       // a newer load or another login has replaced this one
       if (run !== this.loads) return;
@@ -248,6 +320,7 @@ export class Data {
       this.caresFor.set(persons);
       this.nearby.set(nearby.map(toNearby));
       this.stats.set(stats);
+      this.chats.set(chats);
       this.loaded.set(true);
     } catch {
       // keep the last state, the next poll tries again
@@ -261,6 +334,8 @@ export class Data {
     this.caresFor.set([]);
     this.nearby.set([]);
     this.stats.set(NO_STATS);
+    this.chats.set([]);
+    this.newChat.set(null);
   }
 }
 

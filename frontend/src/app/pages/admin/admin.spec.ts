@@ -15,7 +15,7 @@ const NO_CONTENT = { status: 204, statusText: 'No Content' };
 const ANNA = { id: 2, email: 'anna@b.at', role: 'relative', fullName: 'Anna Berger', createdAt: '2026-12-01T10:00:00Z', blocked: false, approved: true, certificates: [] };
 const TEAM = { id: 1, email: 'team@b.at', role: 'admin', fullName: 'Team', createdAt: '2026-12-01T10:00:00Z', blocked: false, approved: true, certificates: [] };
 const VERA = {
-  ...ANNA, id: 3, email: 'vera@b.at', role: 'volunteer', fullName: 'Vera Vogel', approved: false,
+  ...ANNA, id: 3, email: 'vera@b.at', role: 'volunteer', fullName: 'Vera Vogel', approved: false, district: 'Linz', about: 'Hallo',
   certificates: [{ id: 1, volunteer: 'Vera Vogel', email: 'vera@b.at', organisation: 'Pflege Linz', title: 'Demenz verstehen', completedOn: '2026-01-10' }],
 };
 const FAQ = { id: 5, topic: 'safety', questionDe: 'Frage?', answerDe: 'Antwort', questionEn: 'Question?', answerEn: 'Answer', updatedBy: null, updatedAt: null };
@@ -126,6 +126,15 @@ describe('Admin area', () => {
     await settle(f);
     expect(el(f).querySelector('[role=status]')?.textContent).toContain('Vera Vogel ist jetzt freigegeben');
     expect(el(f).querySelectorAll('.admin-row').length).toBe(0);
+  });
+
+  it('does not approve a volunteer without a profile', async () => {
+    await loginAs('admin');
+    const f = TestBed.createComponent(AdminUsers);
+    http.expectOne('/api/admin/users').flush([{ ...VERA, district: null, about: null }]);
+    await settle(f);
+    expect(el(f).textContent).toContain('Profil noch nicht ausgefüllt');
+    expect(button(f, 'Freigeben')).toBeUndefined();
   });
 
   it('shows one account as a profile', async () => {

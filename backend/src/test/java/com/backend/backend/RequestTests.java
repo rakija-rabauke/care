@@ -1,53 +1,28 @@
 package com.backend.backend;
 
 import com.backend.backend.common.Geo;
-import com.backend.backend.person.Geocoder;
-import com.backend.backend.security.CurrentUser;
-import com.backend.backend.user.AppUserRepository;
-import com.backend.backend.user.AppUser;
 import com.backend.backend.user.UserRef;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
-import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Uses the demo accounts, so the demo data is tested as well */
-@Import(TestcontainersConfiguration.class)
-@SpringBootTest
-@AutoConfigureMockMvc
-class RequestTests {
-    private static final String JAMES = "james.s@beispiel.at", ANNA = "anna.f@beispiel.at";
-    private static final String ISABELLA = "isabella.m@beispiel.at", THOMAS = "thomas.k@beispiel.at";
+class RequestTests extends DemoAccountTests {
     private static final int IN_A_WEEK = 7;
 
-    @Autowired
-    private MockMvc mvc;
-    @Autowired
-    private AppUserRepository users;
-    @MockitoBean
-    private Geocoder geocoder;
     @Value("${care.demo.password}")
     private String demoPassword;
 
@@ -198,18 +173,5 @@ class RequestTests {
         return as(email, json(post("/api/requests"), """
                 {"caredPersonId":%d,"type":"company","title":"Spaziergang","note":"","date":"%s","start":"%s","end":"%s"}"""
                 .formatted(ids.getFirst(), LocalDate.now(ZoneId.of("Europe/Vienna")).plusDays(inDays), start, end)));
-    }
-
-    private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, String body) {
-        return request.contentType(MediaType.APPLICATION_JSON).content(body);
-    }
-
-    private ResultActions as(String email, MockHttpServletRequestBuilder request) throws Exception {
-        AppUser account = users.findByEmail(email).orElseThrow();
-        return mvc.perform(request.with(csrf()).with(user(new CurrentUser(account.getId(), email, "", account.getRole(), account.isBlocked()))));
-    }
-
-    private long id(String email) {
-        return users.findByEmail(email).orElseThrow().getId();
     }
 }

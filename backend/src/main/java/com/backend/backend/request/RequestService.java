@@ -4,6 +4,10 @@ import com.backend.backend.common.Geo;
 import com.backend.backend.person.CaredPerson;
 import com.backend.backend.person.CaredPersonRepository;
 import com.backend.backend.person.CaregiverRepository;
+import com.backend.backend.rating.RatingRepository;
+import com.backend.backend.rating.Rating;
+import com.backend.backend.rating.VisitReport;
+import com.backend.backend.rating.VisitReportRepository;
 import com.backend.backend.security.CurrentUser;
 import com.backend.backend.user.*;
 import com.backend.backend.volunteer.HelperSummary;
@@ -32,13 +36,18 @@ public class RequestService {
     private final CaregiverRepository caregivers;
     private final VolunteerProfileRepository volunteers;
     private final AppUserRepository users;
+    private final RatingRepository ratings;
+    private final VisitReportRepository reports;
     RequestService (HelpRequestRepository requests, CaredPersonRepository persons,
-                    CaregiverRepository caregivers, VolunteerProfileRepository volunteers, AppUserRepository users) {
+                    CaregiverRepository caregivers, VolunteerProfileRepository volunteers, AppUserRepository users,
+                    RatingRepository ratings, VisitReportRepository reports) {
         this.requests = requests;
         this.persons = persons;
         this.caregivers = caregivers;
         this.volunteers = volunteers;
         this.users = users;
+        this.ratings = ratings;
+        this.reports = reports;
     }
 
     public List<RequestDto> findMine(CurrentUser me) {
@@ -76,7 +85,8 @@ public class RequestService {
     public List<HelperSummary> suggestions(Long userId, Long requestId) {
         requireOwn(userId, requests.findById(requestId));
         return volunteers.findSuggestions(requestId, SUGGESTION_RADIUS_METERS).stream()
-                .map(s -> new HelperSummary(s.getId(), UserRef.shorten(s.getFullName()), s.getDistanceKm(), s.getDistrict()))
+                .map(s -> new HelperSummary(s.getId(), UserRef.shorten(s.getFullName()), s.getDistanceKm(), s.getDistrict(),
+                        s.getRating(), s.getReviewCount()))
                 .toList();
     }
 
@@ -121,12 +131,26 @@ public class RequestService {
         r.reopen();
     }
 
+    /** Cancels the requests of a blocked family and reopens the visits of a blocked volunteer */
+    @Transactional
+    public void releaseAll(Long userId) {
+        for (HelpRequest r : requests.findActiveForUpdate(userId, Instant.now())) {
+            if (userId.equals(r.getVolunteerId())) r.reopen();
+            else r.cancel();
+        }
+        requests.deleteInvitations(userId);
+    }
+
     private List<RequestDto> toDtos(List<HelpRequest> list, CurrentUser me, boolean showAddress) {
         Set<Long> userIds = list.stream().flatMap(r -> Stream.of(r.getCreatedBy(), r.getVolunteerId()))
                 .filter(Objects::nonNull).collect(Collectors.toSet());
         Map<Long, UserRef> people = users.findAllById(userIds).stream().map(UserRef::of)
                 .collect(Collectors.toMap(UserRef::id, Function.identity()));
         Point location = me.role() == Role.volunteer ? volunteers.findById(me.id()).map(VolunteerProfile::getLocation).orElse(null) : null;
+        List<Long> ids = list.stream().map(HelpRequest::getId).toList();
+        Map<Long, VisitReport> reported = reports.findAllById(ids).stream().collect(Collectors.toMap(VisitReport::getRequestId, Function.identity()));
+        Set<Long> rated = me.role() == Role.volunteer ? reported.keySet()
+                : ratings.findAllById(ids).stream().map(Rating::getRequestId).collect(Collectors.toSet());
         return list.stream().map(r -> {
             CaredPerson p = r.getCaredPerson();
             ZonedDateTime start = r.getStartsAt().atZone(ZONE);
@@ -136,8 +160,13 @@ public class RequestService {
                     people.get(r.getCreatedBy()), p.getDistrict(), showAddress ? p.getAddress() : null,
                     location == null ? null : Geo.km(p.getArea(), location),
                     r.getVolunteerId() == null ? null : people.get(r.getVolunteerId()), displayStatus(r),
-                    me.role() == Role.relative ? Set.copyOf(r.getInvited()) : Set.of(), r.getCreatedAt(), r.getUpdatedAt());
+                    me.role() == Role.relative ? Set.copyOf(r.getInvited()) : Set.of(),
+                    rated.contains(r.getId()), me.role() == Role.relative ? toDto(reported.get(r.getId())) : null, r.getCreatedAt(), r.getUpdatedAt());
         }).toList();
+    }
+
+    private static RequestDto.ReportDto toDto(VisitReport v) {
+        return v == null ? null : new RequestDto.ReportDto(v.isTookPlace(), v.getMood(), v.getFood(), v.getComment());
     }
 
     static String displayStatus(HelpRequest r) {
@@ -163,13 +192,5 @@ public class RequestService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         return r;
-    }
-
-    @Transactional
-    public void releaseBlocked(Long userId) {
-        Instant now = Instant.now();
-        requests.findActiveOfFamily(userId, now).forEach(HelpRequest::cancel);
-        requests.findActiveVisitsOf(userId, now).forEach(HelpRequest::reopen);
-        requests.findInvitationsOf(userId).forEach(r -> r.uninvite(userId));
     }
 }

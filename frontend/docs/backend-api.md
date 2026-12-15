@@ -9,26 +9,23 @@ All backend functions for the whole frontend, compared with the backend as of De
 
 | Area | Backend | Frontend now |
 |---|---|---|
-| [Register, login, logout, own account](#roles-and-accounts) | change | real backend, mock only for the example organisations |
+| [Register, login, logout, own account](#roles-and-accounts) | exists | real backend, mock only for the example organisations |
 | [Profile and notifications](#profile-and-notifications) | change / new | partly empty, settings only in the browser |
 | [Cared persons](#cared-persons) | exists | real backend |
-| [Requests and visits](#requests-and-visits) | exists (without `rated`) | real backend |
+| [Requests and visits](#requests-and-visits) | exists | real backend |
 | [Requests nearby](#requests-nearby-volunteer) | exists | real backend |
-| [Helpers](#helpers) | exists (without ratings) | real backend |
-| [Ratings](#ratings) | new | nothing is saved |
+| [Helpers](#helpers) and own volunteer profile | exists | real backend |
+| [Ratings and reports](#ratings-and-reports) | exists | real backend |
 | [Points and badges](#points-and-badges-volunteer) | exists | real backend |
-| [Messages between users](#messages-between-users) | new | example data in the code |
+| [Messages between users](#messages-between-users) | exists | real backend |
 | [Contact form](#contact-form) | new | nothing is sent |
-| [Admin](#admin-admin) | exists (without deleting activities) | real backend, deleting activities still mock |
+| [Admin](#admin-admin) | exists (without deleting activities) | real backend; the mock adds its example organisations and still deletes activities |
 | [Support chat](#support-chat) | new | mock backend |
 | [FAQs and training](#faqs-and-training) | new | mock backend |
 | [Group activities](#group-activities) | new | mock backend |
 | [Training certificates](#training-certificates) | new | mock backend |
 
-What "Frontend now" means for the switch to the real backend:
-
-- **Mock backend:** the frontend already sends these requests, and `src/app/core/mock-backend/` answers them in the browser. When the backend has them, delete that folder and remove `mockBackendInterceptor` from `src/app/app.config.ts`. Pages and services stay as they are. This also works step by step: take single areas out of `MOCKED` in `mock-backend.ts`. Accounts, approval and blocking already use the real backend; the mock still has example organisations (`organisation@beispiel.at`), which only exist in the browser.
-- **Example data in the code:** `src/app/core/data.ts` uses the conversations in `src/app/core/mock-data.ts` and sends no requests for them yet. The addresses and fields below are a proposal and can still be changed together.
+**Mock backend:** the frontend already sends these requests, and `src/app/core/mock-backend/` answers them in the browser. When the backend has them, delete that folder and remove `mockBackendInterceptor` from `src/app/app.config.ts`. Pages and services stay as they are. This also works step by step: take single areas out of `MOCKED` in `mock-backend.ts`. Accounts, approval and blocking already use the real backend; the mock still has example organisations (`organisation@beispiel.at`), which only exist in the browser.
 
 ## Conventions
 
@@ -45,7 +42,7 @@ What "Frontend now" means for the switch to the real backend:
 
 | Role | Tasks |
 |---|---|
-| `admin` (new) | C.A.R.E. team: accounts, blocking, final approval of volunteers and organisations, support chat, moderation |
+| `admin` | C.A.R.E. team: accounts, blocking, final approval of volunteers and organisations, support chat, moderation |
 | `organisation` | Care organisation: own group activities, training material, FAQs, confirming trainings of volunteers |
 
 The other roles stay as they are: `relative` (cares for somebody), `volunteer`, and `self` (person with dementia, only sees the start page and the calendar).
@@ -55,15 +52,15 @@ The other roles stay as they are: `relative` (cares for somebody), `volunteer`, 
 | `POST /api/register` | `{email, password, role, fullName}` | `201`; `409` if the e-mail address is taken, `400` if invalid | exists |
 | `POST /api/login` | form data `email`, `password` | empty; `401` if wrong, `423` if blocked | exists |
 | `POST /api/logout` | | empty | exists |
-| `GET /api/me` | | `{id, email, role, fullName, approved, phone?, district?, familyContact?}` | change |
+| `GET /api/me` | | `{id, email, role, fullName, approved, hasProfile, phone?, district?, familyContact?}` | exists, without the last three |
 
-How it works:
+Rules:
 
 - `/api/admin/**` is only for `admin`.
-- Nobody can register as `admin`. Locally the demo admin `admin@beispiel.at` exists (see README), on the server a user is promoted in the database.
+- Nobody can register as `admin`. Locally the demo data creates `admin@beispiel.at` (see README); on the server a user is promoted in the database.
 - `POST /api/register` also accepts `organisation`. For an organisation, `fullName` is its name. Limits: password 8 characters to 72 bytes, name max. 255.
-- `volunteer` and `organisation` need the approval of an admin (`app_user.approved_at`). All other roles are always approved.
-- `GET /api/me` returns `approved: boolean`.
+- `volunteer` and `organisation` need the approval of an admin (`app_user.approved_at`). All other roles are always approved. Volunteers can only be approved after they have saved their profile (`409` otherwise).
+- `GET /api/me` returns `approved` and `hasProfile`. `hasProfile` is `true` when a volunteer has saved the [own profile](#own-profile-volunteer). The profile fields are described in [Profile and notifications](#profile-and-notifications).
 - `POST /api/login` answers `423` if the account is blocked. The password is checked first, so that only the owner learns about the block.
 - A blocked user with a running session gets `401` for every request. The frontend then goes to the login page.
 - Blocking an account also cancels its requests or visits, see [Blocking an account](#blocking-an-account).
@@ -111,7 +108,7 @@ The user only enters the address. The backend has to find the coordinates for `c
 
 A visit is a request that a volunteer has accepted. Used for the start page, the list of requests, the calendar and the detail page.
 
-`Request`: `{id, type, title, note, destination?, date, start, end, caredPersonId, forPerson, requester, district, address?, distanceKm?, helper?, status, invited, rated, createdAt, updatedAt?}`
+`Request`: `{id, type, title, note, destination?, date, start, end, caredPersonId, forPerson, requester, district, address?, distanceKm?, helper?, status, invited, rated, report?, createdAt, updatedAt?}`
 
 | Request | Who | Body | Answer | Backend |
 |---|---|---|---|---|
@@ -131,7 +128,8 @@ Some fields in detail:
 | `requester` | `{id, name}` of the person who created the request; the id is needed to write to them |
 | `helper` | `{id, name}` of the volunteer, instead of `helperId`. Cards and the start page show the name, so this saves one request per card. |
 | `invited` | ids of the invited volunteers; an empty list for everybody except the relatives |
-| `rated` | still missing: `true` if the logged-in user has already rated this visit |
+| `rated` | `true` if the own side has already sent its rating or report |
+| `report` | `{tookPlace, mood?, food?, comment}` of the volunteer, only for the family, `null` until it exists |
 | `distanceKm` | only for volunteers, otherwise `null` |
 | `createdAt`, `updatedAt` | shown on the cards |
 
@@ -162,7 +160,7 @@ The backend also cancels or reopens requests by itself when an account is blocke
 - After accepting, the frontend loads `GET /api/requests/{id}` and shows the address.
 - After accepting, the page of the family changes within 10 seconds. An e-mail or text message is still missing, although the pages promise one ("We will send you a message as soon as someone accepts").
 
-**Approval:** `/api/nearby` and accepting answer `403` until an admin has approved the volunteer. Approved volunteers who are not blocked also appear in suggestions and helper profiles. Nothing in the backend creates the `volunteer_profile` yet, so an approved volunteer without a profile sees no requests (an empty list). Only the demo accounts (see README) have a profile. See also [open questions](#open-questions).
+**Approval:** a new volunteer fills in the [own profile](#own-profile-volunteer) first, then an admin approves the account. Until then `/api/nearby` and accepting answer `403`. Approved volunteers who are not blocked also appear in suggestions and helper profiles.
 
 ## Helpers
 
@@ -172,11 +170,11 @@ For `relative`: suggestions for a request and the public profile of a volunteer.
 
 `Helper`: `HelperSummary` plus `{about, types, availability, reviews}`
 
-- `rating`, `reviewCount` and `reviews` are still missing, they come with the [ratings](#ratings)
-- `rating`: average with one decimal, `null` without reviews
+- `rating`: average of all ratings with one decimal, `null` without ratings
+- `reviewCount`: number of all ratings, also the ones that are not public
 - `distanceKm`: for suggestions from the cared person of the request, in the profile from the nearest cared person of the user (`null` without one)
 - `availability`: `{"mo": ["morning", "evening"], "tu": [], ...}` with the keys `mo` to `su` and the values `morning`, `afternoon`, `evening`
-- `reviews`: `[{author, date, stars, text}]`, newest first, only public ones
+- `reviews`: `[{author, createdAt, stars, good, text}]`, newest first, only public ones
 
 | Request | Answer |
 |---|---|
@@ -185,21 +183,33 @@ For `relative`: suggestions for a request and the public profile of a volunteer.
 
 Only approved volunteers who are not blocked may appear. The pages show every helper as checked.
 
-## Ratings
+### Own profile (`volunteer`)
 
-After a visit, the family and the volunteer can each send one rating.
+`Profile`: `{about, address?, district, types, availability}`
+
+| Request | Body | Answer |
+|---|---|---|
+| `GET /api/me/volunteer-profile` | | `Profile` without `address`, or `null` before the first time |
+| `PUT /api/me/volunteer-profile` | `Profile` | empty; `400` if invalid or if the address cannot be found |
+
+The address is required the first time and after that only for a new one. It is not saved, only the approximate location. Changing the profile keeps the approval.
+
+## Ratings and reports
+
+After a visit, the family can rate the volunteer, and the volunteer can write a report for the family. Both only once.
 
 | Request | Who | Body | Answer |
 |---|---|---|---|
-| `POST /api/requests/{id}/rating` | `relative` | `{stars, good, comment, public}` | empty |
-| `POST /api/requests/{id}/rating` | `volunteer` | `{stars, tookPlace, comment}` | empty |
+| `POST /api/requests/{id}/rating` | `relative` | `{stars, good, comment, isPublic}` | empty |
+| `POST /api/requests/{id}/report` | `volunteer` | `{tookPlace, stars, mood?, food?, comment}` | empty |
 
-- `stars` is 1 to 5 and required. `comment` can be empty.
+- `stars` is 1 to 5 and required. `comment` can be empty, max. 2000.
 - `good` is a list of `punctual`, `friendly`, `patient`, `informed`, `listened`.
-- `public`: if `true`, the rating is shown in the profile of the volunteer.
+- `isPublic`: if `true`, the rating is shown in the profile of the volunteer.
 - `tookPlace`: `true` = as planned, `false` = not or only partly.
-- The comment of a volunteer is a private note. Only the family may see it. The frontend has no page that shows it yet.
-- Errors: `400` if invalid, `403` if the user was not part of the visit, `409` if already rated or the visit is not over yet.
+- `mood` is `good`, `mixed` or `bad`, `food` is `enough`, `little` or `nothing`. `null` = the volunteer cannot say it.
+- Only the family sees the report, on the page of the request. The `stars` of a report (communication with the family) are saved, but not shown anywhere.
+- Errors: `400` if invalid, `403` if the user was not part of the visit, `409` if already sent or the visit is not over yet.
 
 ## Points and badges (`volunteer`)
 
@@ -216,18 +226,18 @@ Chat between a family and a volunteer, for `relative` and `volunteer`. The chat 
 There is one conversation per pair of users. Its id in the address is the user id of the other person, so the frontend can open it directly from a helper profile.
 
 - `Message`: `{id, fromMe, text, sentAt}`
-- `Conversation`: `{userId, name, role, requestId?, requestTitle?, unread, lastMessage, lastReceived?}`. `requestId` and `requestTitle` are the latest request the two have in common. `lastMessage` and `lastReceived` (latest message from the other person, for the start page) are of type `Message`.
+- `Conversation`: `{userId, name, role, requestTitle?, unread, messages}`. `requestTitle` is the latest visit the two have in common. `messages` is a list of `Message`, oldest first.
 
 | Request | Body | Answer |
 |---|---|---|
-| `GET /api/conversations` | | `[Conversation]`, newest first |
-| `GET /api/conversations/{userId}` | | `[Message]`, oldest first; an empty list if they have not written yet |
-| `POST /api/conversations/{userId}` | `{text}` (max. 4000) | `Message`; `403` if they may not write to each other |
+| `GET /api/conversations` | | `[Conversation]` with at least one message, newest first |
+| `GET /api/conversations/{userId}` | | `Conversation`, also before the first message; `403` if they may not write to each other |
+| `POST /api/conversations/{userId}` | `{text}` (max. 4000) | `201` with `Message`; `403` if they may not write to each other |
 | `POST /api/conversations/{userId}/read` | | empty; marks messages from the other person as read |
 
 A family may write to volunteers who have accepted one of their requests. A volunteer may also ask a question before accepting, so approved volunteers can write to the person who created an open request. After that, both can answer. This must still work after one side has cancelled, because the pages then ask them to write to each other.
 
-The frontend will ask for new messages every 10 seconds, as in the support chat.
+Nobody can write to a blocked account. The frontend asks for new messages every 10 seconds, as in the support chat.
 
 ## Contact form
 
@@ -243,8 +253,8 @@ The frontend will ask for new messages every 10 seconds, as in the support chat.
 
 | Request | Body | Answer |
 |---|---|---|
-| `GET /api/admin/users` | | `[{id, email, role, fullName, createdAt, blocked, approved, certificates: [Certificate]}]` |
-| `PUT /api/admin/users/{id}/approval` | | empty; `400` if the role needs no approval |
+| `GET /api/admin/users` | | `[{id, email, role, fullName, createdAt, blocked, approved, district?, about?}]`; `district` is `null` for volunteers without a profile. The mock backend adds `certificates` |
+| `PUT /api/admin/users/{id}/approval` | | empty; `400` if the role needs no approval, `409` if the volunteer has no profile yet |
 | `PUT /api/admin/users/{id}/block` | | empty; `400` for the own account; also cancels or reopens requests, see below |
 | `DELETE /api/admin/users/{id}/block` | | empty |
 | `DELETE /api/admin/activities/{id}` | | empty; still missing, comes with [group activities](#group-activities) |
@@ -322,8 +332,7 @@ An organisation confirms that a volunteer has completed a training. It finds the
 
 What the functions above need in addition to the current tables:
 
-- Ratings
-- Messages between users and messages with the team, both with a read status
+- Messages with the team with a read status
 - FAQs and trainings with last editor and date
 - Group activities
 - Training certificates
@@ -334,8 +343,7 @@ The frontend has no page for these points yet, or the texts promise more than th
 
 | Topic | Question |
 |---|---|
-| Volunteer profile | Description, district, location, types of help and availability are needed for helpers and nearby requests, but there is no form for them. Who enters them, and when? |
-| Documents of volunteers | The registration says that volunteers upload their ID and show a police record. There is no upload. The dates in `volunteer_profile` (`id_checked_at`, `police_checked_at`, `training_completed_at`) are kept, but no longer decide anything: the approval by an admin does. |
+| Documents of volunteers | There is no upload for the ID and the police record. At the moment the admin checks them outside of the platform and then approves the account. |
 | Phone number | Needed for text messages and the family contact, but nobody can enter it. |
 | Account of a person with dementia | How is a `self` account connected to a cared person (`cared_person.user_id`)? Without this link the calendar stays empty. |
 | Confirmation e-mail | The registration says that an e-mail was sent to confirm the account. Should the backend send it, or do we change the text? |

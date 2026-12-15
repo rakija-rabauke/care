@@ -29,7 +29,8 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/api/admin/**").hasRole("admin")
                         .requestMatchers("/api/cared-persons", "/api/helpers/*").hasRole("relative")
-                        .requestMatchers("/api/me/stats").hasRole("volunteer")
+                        .requestMatchers("/api/me/stats", "/api/me/volunteer-profile").hasRole("volunteer")
+                        .requestMatchers("/api/conversations/**").hasAnyRole("relative", "volunteer")
                         .anyRequest().authenticated())
                 .addFilterBefore(new BlockedUserFilter(users), AuthorizationFilter.class)
                 .csrf(CsrfConfigurer::spa)
@@ -40,6 +41,7 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .build();
     }
+
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();

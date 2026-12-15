@@ -35,12 +35,19 @@ export class Messages {
   private readonly field = viewChild<ElementRef<HTMLTextAreaElement>>('field');
 
   protected readonly conversation = computed(() => (this.id() ? this.data.conversation(this.id()!) : undefined));
-  protected readonly request = computed(() => this.data.request(this.conversation()?.requestId ?? -1));
+  /** Conversation that was requested from the backend, so that it is only tried once */
+  private opened?: string;
 
   constructor() {
     effect(() => {
       const id = this.id();
-      if (id && this.data.conversation(id)?.unread) this.data.markRead(id);
+      if (!id) return;
+      const conversation = this.data.conversation(id);
+      if (conversation?.unread) void this.data.markRead(id);
+      if (!conversation && this.data.loaded() && this.opened !== id) {
+        this.opened = id;
+        void this.data.openConversation(id);
+      }
     });
   }
 

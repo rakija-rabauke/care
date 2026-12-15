@@ -2,17 +2,18 @@ import { HttpErrorResponse, HttpEvent, HttpHandlerFn, HttpInterceptorFn, HttpPar
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, tap, throwError } from 'rxjs';
 import { ActivityInput } from '../activities';
+import { AdminUser } from '../admin';
 import { AuthUser } from '../auth';
 import { CertificateInput } from '../certificates';
 import { FaqInput } from '../faqs';
 import { TrainingInput } from '../trainings';
-import { MockAccount, MockState, initialState } from './mock-state';
+import { FIRST_MOCK_ID, MockAccount, MockState, initialState } from './mock-state';
 
-const STATE_KEY = 'care-mock-backend';
+const STATE_KEY = 'care-mock-backend-2';
 const SESSION_KEY = 'care-mock-session';
 
 /** Addresses that only exist here until the backend has them */
-const MOCKED = /^\/api\/(faqs|trainings|activities|support|organisation|admin(?!\/users))(\/|$)/;
+const MOCKED = /^\/api\/(faqs|trainings|activities|support|organisation|admin\/support|admin\/activities)(\/|$)/;
 
 interface Session {
   userId: number;
@@ -51,6 +52,7 @@ export class MockBackend {
       case '/api/register':
         return next(req);
     }
+    if (req.url.startsWith('/api/admin/users')) return this.users(req, next);
     return MOCKED.test(req.url) ? this.respond(req, () => this.route(req)) : next(req);
   }
 
@@ -59,9 +61,9 @@ export class MockBackend {
   private login(req: HttpRequest<unknown>, next: HttpHandlerFn): Observable<HttpEvent<unknown>> {
     const email = (req.body as HttpParams).get('email') ?? '';
     const account = this.accountByEmail(email);
-    if (account?.blocked) return this.respond(req, () => this.fail(423));
-    // Example accounts accept every password. Families and volunteers need a real account for their requests.
+    // Example accounts accept every password. All others need a real account.
     if (account && this.isExample(account)) {
+      if (account.blocked) return this.respond(req, () => this.fail(423));
       return this.respond(req, () => this.setSession({ userId: account.id, example: true }));
     }
     return next(req).pipe(tap((e) => e instanceof HttpResponse && this.setSession(null)));
@@ -74,7 +76,6 @@ export class MockBackend {
         if (!(event instanceof HttpResponse)) return event;
         const user = event.body as AuthUser;
         const known = this.state.accounts.find((a) => a.id === user.id);
-        if (known?.blocked) throw this.error(req, 401);
         const account = {
           ...user,
           blocked: false,
@@ -83,7 +84,7 @@ export class MockBackend {
         this.state.accounts = [...this.state.accounts.filter((a) => a.id !== user.id), account];
         this.save();
         this.setSession({ userId: user.id, example: false });
-        return event.clone({ body: this.toUser(account) });
+        return event;
       }),
     );
   }
@@ -94,6 +95,28 @@ export class MockBackend {
     this.setSession(null);
     // also end a real session that may be left from before
     return next(req).pipe(catchError(() => of(new HttpResponse({ status: 200 }))));
+  }
+
+  /** The list comes from the backend, the organisations from here */
+  private users(req: HttpRequest<unknown>, next: HttpHandlerFn): Observable<HttpEvent<unknown>> {
+    const [id, action] = req.url.split('/').slice(4);
+    if (Number(id) >= FIRST_MOCK_ID) {
+      return this.respond(req, () => {
+        const account = this.account(Number(id));
+        if (action === 'approval') account.approved = true;
+        else account.blocked = req.method === 'PUT';
+      });
+    }
+    if (id) return next(req);
+    return next(req).pipe(
+      map((event) => {
+        if (!(event instanceof HttpResponse)) return event;
+        const all = [...(event.body as AdminUser[]), ...this.state.accounts.filter((a) => a.id >= FIRST_MOCK_ID)]
+          .sort((a, b) => a.fullName.localeCompare(b.fullName))
+          .map((a) => ({ ...a, certificates: this.state.certificates.filter((c) => c.email === a.email) }));
+        return event.clone({ body: all });
+      }),
+    );
   }
 
   // ---------- mocked addresses ----------
@@ -241,7 +264,7 @@ export class MockBackend {
   }
 
   private isExample(account: MockAccount): boolean {
-    return account.id >= 900000 && (account.role === 'admin' || account.role === 'organisation');
+    return account.id >= FIRST_MOCK_ID && account.role === 'organisation';
   }
 
   private toUser({ id, email, role, fullName, approved }: MockAccount): AuthUser {
