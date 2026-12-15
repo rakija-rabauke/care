@@ -1,5 +1,6 @@
 package com.backend.backend.demo;
 
+import com.backend.backend.message.MessageRepository;
 import com.backend.backend.user.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
@@ -15,15 +16,20 @@ import javax.sql.DataSource;
 @Component
 public class DemoData implements ApplicationRunner {
     private final AppUserRepository users;
+    private final MessageRepository messages;
     private final AccountService accounts;
     private final DataSource dataSource;
     private final String password;
+    private final boolean admin;
 
-    DemoData(AppUserRepository users, AccountService accounts, DataSource dataSource, @Value("${care.demo.password}") String password) {
+    DemoData(AppUserRepository users, MessageRepository messages, AccountService accounts, DataSource dataSource,
+             @Value("${care.demo.password}") String password, @Value("${care.demo.admin:false}") boolean admin) {
         this.users = users;
+        this.messages = messages;
         this.accounts = accounts;
         this.dataSource = dataSource;
         this.password = password;
+        this.admin = admin;
     }
 
     @Override
@@ -31,11 +37,11 @@ public class DemoData implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         if (password.isBlank()) return;
         if (users.findByEmail("james.s@beispiel.at").isEmpty()) createFamiliesAndVolunteers();
-        // separate, because databases from before already have the other accounts
-        if (users.findByEmail("admin@beispiel.at").isEmpty()) {
+        // separate checks, because databases from before already have the other accounts
+        if (admin && users.findByEmail("admin@beispiel.at").isEmpty()) {
             accounts.create("admin@beispiel.at", password, Role.admin, "C.A.R.E. Team");
-            execute("demo-messages-ratings.sql");
         }
+        if (messages.count() == 0) execute("demo-messages-ratings.sql");
     }
 
     private void createFamiliesAndVolunteers() {

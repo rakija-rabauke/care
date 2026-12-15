@@ -30,6 +30,8 @@ FROM (VALUES ('isabella.m@beispiel.at', 'Linz-Urfahr', 14.2760, 48.3190,
      ) AS d (email, district, lng, lat, description)
 JOIN app_user u ON u.email = d.email;
 
+UPDATE app_user SET approved_at = now() WHERE role = 'volunteer';
+
 INSERT INTO volunteer_help_type (user_id, help_type)
 SELECT u.id, d.help_type
 FROM (VALUES ('isabella.m@beispiel.at', 'company'), ('isabella.m@beispiel.at', 'escort'),

@@ -16,5 +16,6 @@ spring:
 care:
   demo:
     password: demo1234 # password of the demo accounts, empty = no demo accounts
+    admin: true
   geocoder:
     url: https://nominatim.openstreetmap.org

@@ -1,6 +1,8 @@
 package com.backend.backend;
 
 import com.backend.backend.security.CurrentUser;
+import com.backend.backend.user.AppUser;
+import com.backend.backend.user.AppUserRepository;
 import com.backend.backend.user.Role;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,6 +34,8 @@ class AuthTests {
 
     @Autowired
     private MockMvc mvc;
+    @Autowired
+    private AppUserRepository users;
 
     @Test
     void registerLoginMeLogout() throws Exception {
@@ -70,9 +74,49 @@ class AuthTests {
     }
 
     @Test
-    void organisationsAndAdminsCannotRegister() throws Exception {
-        register("admin2@b.at", PASSWORD, "admin").andExpect(status().isBadRequest());
-        register("org@b.at", PASSWORD, "organisation").andExpect(status().isBadRequest());
+    void organisationsRegisterWithoutApproval() throws Exception {
+        register("org@b.at", PASSWORD, "organisation").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.approved").value(false));
+        login("org@b.at", PASSWORD, 204);
+    }
+
+    @Test
+    void nobodyRegistersAsAdmin() throws Exception {
+        register("admin@b.at", PASSWORD, "admin").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void newVolunteersCannotSeeRequests() throws Exception {
+        register("v@b.at", PASSWORD, "volunteer").andExpect(status().isCreated());
+        MockHttpSession session = login("v@b.at", PASSWORD, 204);
+        mvc.perform(get("/api/nearby").session(session)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void blockedUsersLearnAboutTheBlockOnlyWithTheRightPassword() throws Exception {
+        register("a@b.at", PASSWORD, "relative").andExpect(status().isCreated());
+        block("a@b.at");
+        login("a@b.at", "wrong1234", 401);
+        login("a@b.at", PASSWORD, 423);
+    }
+
+    @Test
+    void blockingEndsTheRunningSession() throws Exception {
+        register("a@b.at", PASSWORD, "relative").andExpect(status().isCreated());
+        MockHttpSession session = login("a@b.at", PASSWORD, 204);
+        block("a@b.at");
+        mvc.perform(get("/api/me").session(session)).andExpect(status().isUnauthorized());
+        assertTrue(session.isInvalid());
+    }
+
+    @Test
+    void unblockedUsersCanLogInAgain() throws Exception {
+        register("a@b.at", PASSWORD, "relative").andExpect(status().isCreated());
+        block("a@b.at");
+        AppUser user = users.findByEmail("a@b.at").orElseThrow();
+        user.unblock();
+        users.saveAndFlush(user);
+        login("a@b.at", PASSWORD, 204);
     }
 
     @Test
@@ -89,10 +133,9 @@ class AuthTests {
 
     @ParameterizedTest
     @EnumSource(Role.class)
-    void onlyAdminsCreateOrganisations(Role role) throws Exception {
-        boolean allowed = role == Role.admin;
-        createOrganisation(role).andExpect(allowed ? status().isCreated() : status().isForbidden());
-        if (allowed) login("new-org@b.at", PASSWORD, 204);
+    void onlyAdminsUseTheAdminArea(Role role) throws Exception {
+        mvc.perform(get("/api/admin/users").with(user(new CurrentUser(1L, "me@b.at", "", role, false))))
+                .andExpect(role == Role.admin ? status().isOk() : status().isForbidden());
     }
 
     private ResultActions register(String email, String password, String role) throws Exception {
@@ -100,11 +143,10 @@ class AuthTests {
                 {"email":"%s","password":"%s","role":"%s","fullName":"Test A"}""".formatted(email, password, role)));
     }
 
-    private ResultActions createOrganisation(Role role) throws Exception {
-        return mvc.perform(post("/api/admin/organisations").with(csrf())
-                .with(user(new CurrentUser(1L, "me@b.at", "", role, false)))
-                .contentType(MediaType.APPLICATION_JSON).content("""
-                        {"email":"new-org@b.at","password":"%s","name":"New Org"}""".formatted(PASSWORD)));
+    private void block(String email) {
+        AppUser user = users.findByEmail(email).orElseThrow();
+        user.block();
+        users.saveAndFlush(user);
     }
 
     private MockHttpSession login(String email, String password, int expected) throws Exception {

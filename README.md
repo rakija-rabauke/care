@@ -66,12 +66,12 @@ Created once on the first start, with example requests around that day. The pass
 
 | E-mail | Role |
 |---|---|
+| `admin@beispiel.at` | admin, approves volunteers and organisations and blocks accounts (only locally, see `CARE_DEMO_ADMIN`) |
 | `james.s@beispiel.at` | relative, cares for Eva and Josef |
 | `anna.f@beispiel.at`, `walter.b@beispiel.at` | relatives |
 | `isabella.m@beispiel.at`, `thomas.k@beispiel.at`, `sabine.r@beispiel.at` | checked volunteers |
 | `peter.w@beispiel.at` | relative without requests, cares for Rosa in Traun |
 | `lisa.h@beispiel.at`, `markus.b@beispiel.at` | checked volunteers in Traun without visits |
-| `admin@beispiel.at` | admin, approves volunteers and blocks accounts |
 
 Use Peter, Lisa and Markus to start without example data: they only see the requests that Peter creates.
 

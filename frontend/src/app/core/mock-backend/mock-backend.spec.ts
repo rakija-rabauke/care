@@ -46,6 +46,12 @@ describe('MockBackend', () => {
     expect(auth.home()).toBe('/manage/activities');
   });
 
+  it('has no example admin, admins are real accounts', async () => {
+    const done = auth.login('admin@beispiel.at', 'demo1234');
+    real.expectOne('/api/login').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await expect(done).rejects.toMatchObject({ status: 401 });
+  });
+
   it('adds the example organisations to the real users', async () => {
     await loginReal(ADMIN);
     const users = get<{ email: string }[]>('/api/admin/users');
@@ -63,19 +69,26 @@ describe('MockBackend', () => {
     expect(auth.user()).toMatchObject({ id: 3, approved: true, hasProfile: true });
   });
 
-  it('registers an organisation that works after the approval', async () => {
-    await auth.register({ email: 'org@b.at', password: 'geheim123', role: 'organisation', fullName: 'Org' });
-    expect(JSON.stringify(localStorage)).not.toContain('geheim123');
-    await auth.login('org@b.at', 'geheim123');
-    expect(auth.home()).toBe('/pending');
-    const id = auth.user()!.id;
-    await loginReal(ADMIN);
-    await put(`/api/admin/users/${id}/approval`);
-    await auth.login('org@b.at', 'geheim123');
-    expect(auth.home()).toBe('/manage/activities');
+  it('sends registrations of organisations to the backend', async () => {
+    const done = auth.register({ email: 'org@b.at', password: 'geheim123', role: 'organisation', fullName: 'Org' });
+    real.expectOne('/api/register').flush({ id: 7, email: 'org@b.at', role: 'organisation', fullName: 'Org', approved: false });
+    await done;
+    expect(localStorage.getItem('care-mock-backend') ?? '').not.toContain('org@b.at');
   });
 
-  it('logs out blocked users and does not let them in again', async () => {
+  it('sends blocking of real users to the backend and keeps the rest of the admin area here', async () => {
+    await loginReal(ADMIN);
+
+    const block = put('/api/admin/users/5/block');
+    real.expectOne('/api/admin/users/5/block').flush(null);
+    await block;
+
+    // still answered here: afterEach checks that nothing else went to the real backend
+    expect(await get<unknown[]>('/api/admin/support')).not.toHaveLength(0);
+    await firstValueFrom(http.delete('/api/admin/activities/1'));
+  });
+
+  it('logs out blocked example organisations and does not let them in again', async () => {
     await auth.login('organisation@beispiel.at', 'x');
     const id = auth.user()!.id;
     await loginReal(ADMIN);
@@ -94,8 +107,7 @@ describe('MockBackend', () => {
   });
 
   it('lets organisations only change their own activities', async () => {
-    await auth.register({ email: 'org@b.at', password: 'geheim123', role: 'organisation', fullName: 'Org' });
-    await auth.login('org@b.at', 'geheim123');
+    await loginReal({ id: 2, email: 'org@b.at', role: 'organisation', fullName: 'Org', approved: true } as { email: string });
     expect(await get('/api/organisation/activities')).toEqual([]);
     await expect(firstValueFrom(http.delete('/api/organisation/activities/1'))).rejects.toMatchObject({ status: 404 });
   });

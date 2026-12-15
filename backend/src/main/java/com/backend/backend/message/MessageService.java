@@ -10,8 +10,6 @@ import com.backend.backend.user.AppUser;
 import com.backend.backend.user.AppUserRepository;
 import com.backend.backend.user.Role;
 import com.backend.backend.user.UserRef;
-import com.backend.backend.volunteer.VolunteerProfile;
-import com.backend.backend.volunteer.VolunteerProfileRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,13 +25,11 @@ public class MessageService {
     private final MessageRepository messages;
     private final AppUserRepository users;
     private final HelpRequestRepository requests;
-    private final VolunteerProfileRepository volunteers;
 
-    MessageService(MessageRepository messages, AppUserRepository users, HelpRequestRepository requests, VolunteerProfileRepository volunteers) {
+    MessageService(MessageRepository messages, AppUserRepository users, HelpRequestRepository requests) {
         this.messages = messages;
         this.users = users;
         this.requests = requests;
-        this.volunteers = volunteers;
     }
 
     /** All conversations with their messages, the newest first */
@@ -76,7 +72,7 @@ public class MessageService {
     private void requireContact(CurrentUser me, AppUser partner) {
         boolean allowed = switch (me.role()) {
             case relative -> requests.existsByCreatedByAndVolunteerId(me.id(), partner.getId());
-            case volunteer -> volunteers.findById(me.id()).map(VolunteerProfile::isChecked).orElse(false)
+            case volunteer -> users.isActiveVolunteer(me.id())
                     && (requests.existsByCreatedByAndVolunteerId(partner.getId(), me.id())
                     || requests.existsByCreatedByAndStatusAndStartsAtAfter(partner.getId(), RequestStatus.open, Instant.now()));
             default -> false;

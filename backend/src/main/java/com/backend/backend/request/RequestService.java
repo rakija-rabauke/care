@@ -183,7 +183,7 @@ public class RequestService {
     }
 
     private boolean isChecked(Long volunteerId) {
-        return volunteers.findById(volunteerId).map(VolunteerProfile::isChecked).orElse(false);
+        return users.isActiveVolunteer(volunteerId);
     }
 
     private HelpRequest requireOwn(Long userId, Optional<HelpRequest> request) {

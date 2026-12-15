@@ -20,12 +20,6 @@ public record CurrentUser(Long id, String email, String passwordHash, Role role,
         return passwordHash;
     }
 
-    /** Spring checks this after the password, so that only the owner learns about the block (see SecurityConfig) */
-    @Override
-    public boolean isCredentialsNonExpired() {
-        return !blocked;
-    }
-
     @Override
     public String getUsername() {
         return email;

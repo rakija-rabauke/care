@@ -47,7 +47,8 @@ public class VolunteerService {
     }
 
     public VolunteerController.HelperDto helper(Long userId, Long helperId) {
-        VolunteerProfile v = volunteers.findById(helperId).filter(VolunteerProfile::isChecked)
+        if (!users.isActiveVolunteer(helperId)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        VolunteerProfile v = volunteers.findById(helperId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         AppUser user = users.findById(helperId).filter(u -> !u.isBlocked()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         Double nearest = persons.findEntitiesByCaregiver(userId).stream()
