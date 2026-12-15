@@ -1,6 +1,6 @@
 <div class="container container--narrow page stack">
   @if (request(); as r) {
-    @if (sent()) {
+    @if (sent() || r.rated) {
       <div class="notice notice--success" role="status">
         <app-icon name="check" [size]="32" />
         <div class="stack stack--s">
@@ -34,6 +34,24 @@
               <label class="option-card"><input type="radio" name="took-place" [checked]="tookPlace() === 'no'" (change)="tookPlace.set('no')" />{{ 'rate.no' | t }}</label>
             </div>
           </fieldset>
+          @if (tookPlace() === 'yes') {
+            <fieldset>
+              <legend>{{ 'report.mood' | t }}</legend>
+              <div class="chip-group">
+                @for (m of moods; track m) {
+                  <label class="chip"><input type="radio" name="mood" [checked]="mood() === m" (change)="mood.set(m)" />{{ 'report.mood.' + (m ?? 'unknown') | t }}</label>
+                }
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>{{ 'report.food' | t }}</legend>
+              <div class="chip-group">
+                @for (f of foods; track f) {
+                  <label class="chip"><input type="radio" name="food" [checked]="food() === f" (change)="food.set(f)" />{{ 'report.food.' + (f ?? 'unknown') | t }}</label>
+                }
+              </div>
+            </fieldset>
+          }
         }
 
         <div>
@@ -55,7 +73,7 @@
                 <li>
                   <label class="chip">
                     <input type="checkbox" [checked]="good().includes(o)" (change)="toggleGood(o, $any($event.target).checked)" />
-                    {{ o | t }}
+                    {{ 'rate.' + o | t }}
                   </label>
                 </li>
               }
@@ -66,7 +84,7 @@
         <div class="field">
           <label class="field__label" for="comment">{{ (asVolunteer() ? 'rate.noteFamily' : 'rate.comment') | t }}</label>
           <p class="field__hint" id="comment-hint">{{ (asVolunteer() ? 'rate.noteFamilyHint' : 'rate.commentHint') | t: { name: asVolunteer() ? r.requester.name : (helper()?.name ?? '') } }}</p>
-          <textarea id="comment" aria-describedby="comment-hint" [value]="comment()" (input)="comment.set($any($event.target).value)"></textarea>
+          <textarea id="comment" maxlength="2000" aria-describedby="comment-hint" [value]="comment()" (input)="comment.set($any($event.target).value)"></textarea>
         </div>
 
         @if (!asVolunteer()) {
@@ -80,12 +98,16 @@
 
         <a routerLink="/contact" [queryParams]="{ topic: 'problem' }" class="link start-self"><app-icon name="flag" [size]="22" />{{ 'rate.problem' | t }}</a>
 
+        <app-action-messages [action]="action" />
+
         <div class="actions">
           <a routerLink="/calendar" class="btn btn--secondary">{{ 'rate.later' | t }}</a>
-          <button type="submit" class="btn btn--primary"><app-icon name="check" />{{ 'rate.send' | t }}</button>
+          <button type="submit" class="btn btn--primary" [disabled]="action.pending()"><app-icon name="check" />{{ 'rate.send' | t }}</button>
         </div>
       </form>
     }
+  } @else if (!data.loaded()) {
+    <p class="text-muted">{{ 'common.loading' | t }}</p>
   } @else {
     <h1 tabindex="-1">{{ 'page.notFound' | t }}</h1>
   }

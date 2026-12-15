@@ -21,6 +21,10 @@ import { Icon } from '../icon/icon';
         <app-icon name="pin" [size]="20" />
         {{ 'common.distance' | t: { km: helper().distanceKm?.toLocaleString(locale()) ?? '', district: helper().district } }}
       </p>
+      <p class="meta caption">
+        <app-icon name="star" [size]="20" />
+        {{ helper().reviewCount ? ('review.summary' | t: { rating: helper().rating?.toLocaleString(locale()) ?? '', count: helper().reviewCount }) : ('review.none' | t) }}
+      </p>
       <div class="helper__actions"><ng-content /></div>
     </article>
   `,

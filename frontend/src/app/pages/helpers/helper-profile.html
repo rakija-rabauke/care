@@ -9,6 +9,7 @@
         <h1 id="name" class="display" tabindex="-1">{{ h.name }}</h1>
         <p class="tag verified-tag"><app-icon name="shield" [size]="20" />{{ 'profileHelper.checked' | t }}</p>
         <p class="meta"><app-icon name="pin" [size]="22" />{{ h.distanceKm === null ? h.district : ('common.distance' | t: { km: h.distanceKm.toLocaleString(i18n.locale()), district: h.district }) }}</p>
+        <p class="meta"><app-icon name="star" [size]="22" />{{ h.reviewCount ? ('review.summary' | t: { rating: h.rating?.toLocaleString(i18n.locale()) ?? '', count: h.reviewCount }) : ('review.none' | t) }}</p>
         <a class="btn btn--secondary btn--block" routerLink="/requests/new" [queryParams]="{ helper: h.id }">
           <app-icon name="calendar" />{{ 'profileHelper.request' | t }}
         </a>
@@ -40,6 +41,26 @@
             }
           </ul>
         </section>
+
+        @if (h.reviews.length) {
+          <section class="stack stack--s" aria-labelledby="reviews">
+            <h2 id="reviews">{{ 'review.title' | t }}</h2>
+            <ul class="list-reset stack stack--s">
+              @for (review of h.reviews; track $index) {
+                <li class="card stack stack--s">
+                  <p class="meta"><app-icon name="star" [size]="20" /><strong>{{ review.stars }} {{ (review.stars === 1 ? 'rating.star' : 'rating.stars') | t }}</strong></p>
+                  @if (review.text) {
+                    <p>{{ review.text }}</p>
+                  }
+                  @if (review.good.length) {
+                    <p class="caption">{{ praise(review) }}</p>
+                  }
+                  <p class="caption text-muted">{{ review.author }}, {{ date(review.createdAt) }}</p>
+                </li>
+              }
+            </ul>
+          </section>
+        }
       </div>
     </div>
   } @else if (helper.isLoading()) {

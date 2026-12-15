@@ -67,6 +67,11 @@ export class AdminUsers {
     return CAN_CHAT.includes(u.role);
   }
 
+  /** Volunteers can only be approved after they have filled in their profile */
+  protected noProfile(u: AdminUser): boolean {
+    return u.role === 'volunteer' && u.district === null;
+  }
+
   protected date(iso: string): string {
     return new Intl.DateTimeFormat(this.i18n.locale(), { dateStyle: 'medium' }).format(new Date(iso));
   }

@@ -1,0 +1,65 @@
+<section class="card stack stack--s" aria-labelledby="volunteer-profile">
+  <h2 id="volunteer-profile">{{ 'volunteer.title' | t }}</h2>
+  <p class="caption text-muted">{{ 'volunteer.intro' | t }}</p>
+
+  @switch (state()) {
+    @case ('loading') {
+      <p class="text-muted">{{ 'common.loading' | t }}</p>
+    }
+    @case ('failed') {
+      <p class="field__error" role="alert"><app-icon name="alert" [size]="22" />{{ 'admin.loadFailed' | t }}</p>
+      <button type="button" class="btn btn--secondary start-self" (click)="load()">{{ 'admin.retry' | t }}</button>
+    }
+    @default {
+      <form class="stack" novalidate aria-labelledby="volunteer-profile" (submit)="save($event)">
+        <app-text-field
+          fieldId="volunteer-address"
+          icon="pin"
+          autocomplete="street-address"
+          [label]="(isNew() ? 'person.address' : 'volunteer.newAddress') | t"
+          [hint]="(isNew() ? 'volunteer.addressHint' : 'volunteer.newAddressHint') | t"
+          [error]="error('address')"
+          [(value)]="address"
+        />
+        <app-text-field fieldId="volunteer-district" autocomplete="off" [label]="'person.district' | t" [hint]="'volunteer.districtHint' | t" [error]="error('district')" [(value)]="district" />
+
+        <fieldset [attr.aria-describedby]="error('types') ? 'volunteer-types-error' : null">
+          <legend>{{ 'profileHelper.helpsWith' | t }}</legend>
+          <div class="chip-group">
+            @for (type of types; track type; let first = $first) {
+              <label class="chip">
+                <input type="checkbox" [id]="first ? 'volunteer-types' : null" [checked]="offers().includes(type)" (change)="toggleType(type)" />{{ 'type.' + type | t }}
+              </label>
+            }
+          </div>
+          @if (error('types'); as msg) {
+            <p class="field__error" id="volunteer-types-error"><app-icon name="alert" [size]="22" />{{ msg }}</p>
+          }
+        </fieldset>
+
+        <h3>{{ 'profileHelper.available' | t }}</h3>
+        @for (day of days; track day) {
+          <fieldset>
+            <legend>{{ 'day.' + day | t }}</legend>
+            <div class="chip-group">
+              @for (part of parts; track part) {
+                <label class="chip">
+                  <input type="checkbox" [checked]="times()[day].includes(part)" (change)="toggleTime(day, part)" />{{ 'daypart.' + part | t }}
+                </label>
+              }
+            </div>
+          </fieldset>
+        }
+
+        <div class="field">
+          <label class="field__label" for="volunteer-about">{{ 'profileHelper.about' | t }}</label>
+          <p class="field__hint" id="volunteer-about-hint">{{ 'volunteer.aboutHint' | t }}</p>
+          <textarea id="volunteer-about" maxlength="2000" aria-describedby="volunteer-about-hint" [value]="about()" (input)="about.set($any($event.target).value)"></textarea>
+        </div>
+
+        <app-action-messages [action]="action" [errorText]="action.error() === 400 ? ('person.errNotFound' | t) : null" />
+        <button type="submit" class="btn btn--primary start-self" [disabled]="action.pending()"><app-icon name="check" />{{ 'volunteer.save' | t }}</button>
+      </form>
+    }
+  }
+</section>

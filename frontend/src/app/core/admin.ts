@@ -15,6 +15,9 @@ export interface AdminUser {
   blocked: boolean;
   approved: boolean;
   certificates: Certificate[];
+  /** Only for volunteers, null until they have filled in their profile */
+  district?: string | null;
+  about?: string | null;
 }
 
 export interface SupportConversation {

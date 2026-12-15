@@ -11,7 +11,7 @@
             <p>{{ 'detail.cancelledText' | t }}</p>
             @if (r.helper; as h) {
               <p>{{ 'detail.cancelledHelper' | t: { name: h.name } }}</p>
-              <a class="link" routerLink="/messages"><app-icon name="chat" [size]="22" />{{ 'detail.message' | t }}</a>
+              <a class="link" [routerLink]="['/messages', h.id]"><app-icon name="chat" [size]="22" />{{ 'detail.message' | t }}</a>
             }
           </div>
         </div>
@@ -57,13 +57,30 @@
             @if (helper.hasValue()) {
               <app-helper-card [helper]="helper.value()" [locale]="i18n.locale()">
                 <a class="btn btn--secondary" [routerLink]="['/helpers', h.id]"><app-icon name="user" />{{ 'detail.profile' | t }}</a>
-                <a class="btn btn--primary" routerLink="/messages"><app-icon name="chat" />{{ 'detail.message' | t }}</a>
+                <a class="btn btn--primary" [routerLink]="['/messages', h.id]"><app-icon name="chat" />{{ 'detail.message' | t }}</a>
               </app-helper-card>
             } @else {
               <p class="card">{{ h.name }}</p>
             }
           </section>
-          @if (r.status === 'done' && data.canRate(r)) {
+          @if (r.report; as report) {
+            <section class="stack stack--s" aria-labelledby="report">
+              <h2 id="report">{{ 'report.title' | t: { name: h.name } }}</h2>
+              <dl class="summary">
+                @if (!report.tookPlace) {
+                  <div class="summary__row"><dt>{{ 'rate.tookPlace' | t }}</dt><dd>{{ 'rate.no' | t }}</dd></div>
+                }
+                @if (report.mood) {
+                  <div class="summary__row"><dt>{{ 'report.mood' | t }}</dt><dd>{{ 'report.mood.' + report.mood | t }}</dd></div>
+                }
+                @if (report.food) {
+                  <div class="summary__row"><dt>{{ 'report.food' | t }}</dt><dd>{{ 'report.food.' + report.food | t }}</dd></div>
+                }
+                <div class="summary__row"><dt>{{ 'wizard.sumNote' | t }}</dt><dd>{{ report.comment || ('report.noNote' | t) }}</dd></div>
+              </dl>
+            </section>
+          }
+          @if (data.canRate(r)) {
             <a class="btn btn--primary start-self" [routerLink]="['/rate', r.id]"><app-icon name="star" />{{ 'requests.rate' | t }}</a>
           }
         } @else if (suggestions.hasValue()) {

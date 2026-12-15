@@ -19,18 +19,18 @@ export const inDays = (days: number): string => toIso(new Date(Date.now() + days
 export const request = (change: Partial<HelpRequest> = {}): HelpRequest => ({
   id: 1, type: 'company', title: 'Spaziergang', note: '', destination: null, date: inDays(5), start: '10:00', end: '11:30',
   caredPersonId: EVA.id, forPerson: EVA.name, requester: { id: 9, name: 'James S.' }, district: EVA.district, address: EVA.address,
-  distanceKm: null, helper: null, status: 'open', invited: [], createdAt: '2026-12-01T09:00:00Z', updatedAt: null,
+  distanceKm: null, helper: null, status: 'open', invited: [], rated: false, report: null, createdAt: '2026-12-01T09:00:00Z', updatedAt: null,
   ...change,
 });
 
 export function loginAs(role: Role): HttpTestingController {
   localStorage.clear();
-  const user = signal({ id: USER_ID, email: 'x@b.at', role, fullName: 'Max Muster', approved: true });
+  const user = signal({ id: USER_ID, email: 'x@b.at', role, fullName: 'Max Muster', approved: true, hasProfile: true });
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       provideHttpClientTesting(),
-      { provide: Auth, useValue: { user, approved: () => true, isOrganisation: () => false } },
+      { provide: Auth, useValue: { user, approved: () => true, isOrganisation: () => false, fetchMe: async () => undefined } },
     ],
   });
   return TestBed.inject(HttpTestingController);
@@ -43,11 +43,12 @@ export const settle = async (): Promise<void> => {
 };
 
 /** Answers the requests that load the data of a relative or a volunteer */
-export async function answerLoad(http: HttpTestingController, requests: HelpRequest[], nearby: unknown[] = []): Promise<void> {
+export async function answerLoad(http: HttpTestingController, requests: HelpRequest[], nearby: unknown[] = [], chats: unknown[] = []): Promise<void> {
   const role = TestBed.inject(Data).role();
   TestBed.tick();
   await settle();
   http.expectOne('/api/requests').flush(requests);
+  http.expectOne('/api/conversations').flush(chats);
   if (role === 'relative') {
     http.expectOne('/api/cared-persons').flush([EVA, JOSEF]);
   } else {

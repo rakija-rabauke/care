@@ -1,4 +1,4 @@
-// Types of the API and example messages until the backend has them, see docs/backend-api.md.
+// Types of the API, see docs/backend-api.md.
 // User-generated content (titles, notes, messages) is not translated.
 
 import { toIso } from './format';
@@ -45,9 +45,24 @@ export interface HelpRequest {
   helper: UserRef | null;
   status: VisitStatus;
   invited: number[];
+  /** True if the own side has already rated the visit */
+  rated: boolean;
+  /** Only for the family, null until the volunteer has written it */
+  report: VisitReport | null;
   destination: string | null;
   createdAt: string;
   updatedAt: string | null;
+}
+
+export type Mood = 'good' | 'mixed' | 'bad';
+export type Food = 'enough' | 'little' | 'nothing';
+export type Praise = 'punctual' | 'friendly' | 'patient' | 'informed' | 'listened';
+
+export interface VisitReport {
+  tookPlace: boolean;
+  mood: Mood | null;
+  food: Food | null;
+  comment: string;
 }
 
 /** Open request in the list and on the map */
@@ -59,10 +74,31 @@ export type NearbyRequest = Pick<
 export interface HelperSummary extends UserRef {
   distanceKm: number | null;
   district: string;
+  /** Average, null without reviews */
+  rating: number | null;
+  reviewCount: number;
 }
 
 export interface Helper extends HelperSummary {
   about: string;
+  types: HelpType[];
+  availability: Record<Weekday, DayPart[]>;
+  reviews: Review[];
+}
+
+export interface Review {
+  author: string;
+  createdAt: string;
+  stars: number;
+  good: Praise[];
+  text: string;
+}
+
+/** Own profile of a volunteer. The address is only sent, the backend does not save it. */
+export interface VolunteerProfile {
+  about: string;
+  address?: string;
+  district: string;
   types: HelpType[];
   availability: Record<Weekday, DayPart[]>;
 }
@@ -79,7 +115,7 @@ export interface Conversation {
   name: string;
   initials: string;
   helperId: number | null;
-  requestId: number | null;
+  requestTitle: string | null;
   unread: number;
   lastDate: string;
   messages: Message[];
@@ -97,32 +133,3 @@ export interface UserProfile {
   familyName?: string;
   familyPhone?: string;
 }
-
-/** Example chats of the demo account James S., until the backend has messages */
-export const CONVERSATIONS: Conversation[] = [
-  {
-    id: 'isabella',
-    name: 'Isabella M.',
-    initials: 'IM',
-    helperId: null,
-    requestId: null,
-    unread: 1,
-    lastDate: '2026-12-14',
-    messages: [
-      { fromMe: false, author: 'Isabella', time: '10:12', text: 'Hallo James, ich habe Ihre Anfrage für Donnerstag gesehen. Ich komme gerne!' },
-      { fromMe: true, author: 'James', time: '10:20', text: 'Danke! Eva freut sich schon. Bitte läuten Sie zweimal, sie hört schlecht.' },
-      { fromMe: false, author: 'Isabella', time: '10:24', text: 'Mache ich. Soll ich ein Kartenspiel mitbringen?' },
-      { fromMe: true, author: 'James', time: '10:31', text: 'Gerne, sie spielt am liebsten Uno.' },
-    ],
-  },
-  {
-    id: 'thomas',
-    name: 'Thomas K.',
-    initials: 'TK',
-    helperId: null,
-    requestId: null,
-    unread: 0,
-    lastDate: '2026-12-13',
-    messages: [{ fromMe: false, author: 'Thomas', time: '16:05', text: 'Ich hole Eva um 9:15 Uhr ab.' }],
-  },
-];

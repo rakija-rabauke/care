@@ -20,11 +20,10 @@ export interface MockState {
   messages: (SupportMessage & { userId: number })[];
 }
 
-/** Ids of the example accounts. */
-const ADMIN = 900001;
+/** Accounts with a higher id only exist here */
+export const FIRST_MOCK_ID = 900000;
 const ORGANISATION = 900002;
 const NEW_ORGANISATION = 900003;
-const VOLUNTEER = 900004;
 const RELATIVE = 900005;
 
 const inDays = (days: number): string => {
@@ -119,10 +118,8 @@ const FAQS: Faq[] = [
 export const initialState = (): MockState => ({
   nextId: 910000,
   accounts: [
-    account(ADMIN, 'admin@beispiel.at', 'admin', 'C.A.R.E. Team'),
     account(ORGANISATION, 'organisation@beispiel.at', 'organisation', 'Pflegedienst Beispiel'),
     account(NEW_ORGANISATION, 'neu@beispiel.at', 'organisation', 'Neue Organisation', false),
-    account(VOLUNTEER, 'helfer@beispiel.at', 'volunteer', 'Vera Vogel', false),
     account(RELATIVE, 'angehoerige@beispiel.at', 'relative', 'Anna Berger'),
   ],
   faqs: structuredClone(FAQS),
@@ -156,8 +153,8 @@ export const initialState = (): MockState => ({
       id: 1,
       organisationId: ORGANISATION,
       organisation: 'Pflegedienst Beispiel',
-      volunteer: 'Vera Vogel',
-      email: 'helfer@beispiel.at',
+      volunteer: 'Isabella M.',
+      email: 'isabella.m@beispiel.at',
       title: 'Demenz verstehen',
       completedOn: '2026-11-20',
     },

@@ -58,6 +58,9 @@
             <p class="admin-row__text">{{ u.email }}</p>
             <p class="caption text-muted">{{ 'role.' + u.role | t }} · {{ 'admin.since' | t: { date: date(u.createdAt) } }}</p>
             @if (u.role === 'volunteer') {
+              @if (u.district) {
+                <p class="caption">{{ u.district }}{{ u.about ? ' · ' + u.about : '' }}</p>
+              }
               @for (c of u.certificates; track c.id) {
                 <p class="verified"><app-icon name="award" [size]="20" />{{ 'admin.certificate' | t: { title: c.title, date: date(c.completedOn), organisation: c.organisation } }}</p>
               } @empty {
@@ -65,7 +68,7 @@
               }
             }
             @if (!u.approved) {
-              <p class="tag"><app-icon name="clock" [size]="18" />{{ 'admin.pending' | t }}</p>
+              <p class="tag"><app-icon name="clock" [size]="18" />{{ (noProfile(u) ? 'admin.noProfile' : 'admin.pending') | t }}</p>
             }
             @if (u.blocked) {
               <p class="tag admin-blocked"><app-icon name="alert" [size]="18" />{{ 'admin.blocked' | t }}</p>
@@ -83,7 +86,7 @@
             </div>
           } @else {
             <div class="btn-row">
-              @if (!u.approved) {
+              @if (!u.approved && !noProfile(u)) {
                 <button type="button" class="btn btn--primary" [disabled]="pending()" (click)="approve(u)">
                   <app-icon name="check" />{{ 'admin.approve' | t }}<span class="sr-only">: {{ u.fullName }}</span>
                 </button>

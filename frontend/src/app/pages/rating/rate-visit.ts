@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, input, numberAttribute, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ActionState } from '../../core/action-state';
 import { Data } from '../../core/data';
 import { dateLong } from '../../core/format';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
-import { TranslationKey } from '../../core/i18n/translations';
+import { Food, Mood, Praise } from '../../core/mock-data';
+import { ActionMessages } from '../../shared/action-messages/action-messages';
 import { Icon } from '../../shared/icon/icon';
 import { StarRating } from '../../shared/star-rating/star-rating';
 
 @Component({
   selector: 'app-rate-visit',
-  imports: [RouterLink, Icon, StarRating, TranslatePipe],
+  imports: [RouterLink, ActionMessages, Icon, StarRating, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './rate-visit.html',
 })
@@ -32,16 +34,22 @@ export class RateVisit {
   protected readonly tookPlace = signal<'yes' | 'no'>('yes');
   protected readonly comment = signal('');
   protected readonly showPublic = signal(true);
-  protected readonly good = signal<string[]>([]);
-  protected readonly goodOptions: TranslationKey[] = ['rate.punctual', 'rate.friendly', 'rate.patient', 'rate.informed', 'rate.listened'];
+  protected readonly good = signal<Praise[]>([]);
+  protected readonly goodOptions: Praise[] = ['punctual', 'friendly', 'patient', 'informed', 'listened'];
+  // null = the volunteer cannot say it
+  protected readonly mood = signal<Mood | null>(null);
+  protected readonly moods: (Mood | null)[] = ['good', 'mixed', 'bad', null];
+  protected readonly food = signal<Food | null>(null);
+  protected readonly foods: (Food | null)[] = ['enough', 'little', 'nothing', null];
   protected readonly error = signal<string | null>(null);
+  protected readonly action = new ActionState();
   protected readonly sent = signal(false);
 
-  protected toggleGood(key: string, checked: boolean): void {
+  protected toggleGood(key: Praise, checked: boolean): void {
     this.good.update((list) => (checked ? [...list, key] : list.filter((k) => k !== key)));
   }
 
-  protected submit(event: Event): void {
+  protected async submit(event: Event): Promise<void> {
     event.preventDefault();
     if (this.stars() === 0) {
       this.error.set(this.i18n.t('rate.errStars'));
@@ -49,7 +57,14 @@ export class RateVisit {
       return;
     }
     this.error.set(null);
-    this.data.rate(this.id());
+    const stars = this.stars();
+    const comment = this.comment().trim();
+    const tookPlace = this.tookPlace() === 'yes';
+    const save = () =>
+      this.asVolunteer()
+        ? this.data.report(this.id(), { tookPlace, stars, mood: tookPlace ? this.mood() : null, food: tookPlace ? this.food() : null, comment })
+        : this.data.rate(this.id(), { stars, good: this.good(), comment, isPublic: this.showPublic() });
+    if (!(await this.action.run(save, ''))) return;
     this.sent.set(true);
     setTimeout(() => this.document.querySelector<HTMLElement>('#content h1')?.focus());
   }

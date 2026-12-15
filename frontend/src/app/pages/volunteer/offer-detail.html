@@ -20,7 +20,7 @@
         </dl>
         <p class="notice"><app-icon name="award" />{{ 'offer.points' | t }}</p>
         <div class="btn-row">
-          <a class="btn btn--primary" routerLink="/messages"><app-icon name="chat" />{{ 'offer.message' | t: { name: r.requester.name } }}</a>
+          <a class="btn btn--primary" [routerLink]="['/messages', r.requester.id]"><app-icon name="chat" />{{ 'offer.message' | t: { name: r.requester.name } }}</a>
           <a class="btn btn--secondary" routerLink="/nearby"><app-icon name="clipboard" />{{ 'offer.more' | t }}</a>
         </div>
       </div>
@@ -34,7 +34,7 @@
             <div class="stack stack--s">
               <p class="text-l" id="withdrawn" tabindex="-1"><strong>{{ 'offer.cancelled' | t }}</strong></p>
               <p>{{ 'offer.cancelledText' | t: { name: r.requester.name } }}</p>
-              <a class="link" routerLink="/messages"><app-icon name="chat" [size]="22" />{{ 'offer.message' | t: { name: r.requester.name } }}</a>
+              <a class="link" [routerLink]="['/messages', r.requester.id]"><app-icon name="chat" [size]="22" />{{ 'offer.message' | t: { name: r.requester.name } }}</a>
             </div>
           </div>
         }
@@ -74,13 +74,16 @@
             <p class="notice"><app-icon name="close" />{{ 'detail.cancelled' | t }}</p>
           } @else if (isMine()) {
             <p class="verified"><app-icon name="check" [size]="20" />{{ 'offer.alreadyMine' | t }}</p>
+            @if (data.canRate(r)) {
+              <a class="btn btn--primary btn--block" [routerLink]="['/rate', r.id]"><app-icon name="star" />{{ 'requests.rate' | t }}</a>
+            }
           } @else {
             <h2>{{ 'offer.fits' | t }}</h2>
             <p class="notice notice--success"><app-icon name="shield" />{{ 'offer.addressLater' | t }}</p>
             <button type="button" class="btn btn--primary btn--block" [disabled]="action.pending()" (click)="accept()"><app-icon name="check" />{{ 'offer.accept' | t }}</button>
           }
           <app-action-messages [action]="action" />
-          <a class="btn btn--secondary btn--block" routerLink="/messages"><app-icon name="chat" />{{ 'offer.ask' | t: { name: r.requester.name } }}</a>
+          <a class="btn btn--secondary btn--block" [routerLink]="['/messages', r.requester.id]"><app-icon name="chat" />{{ 'offer.ask' | t: { name: r.requester.name } }}</a>
           @if (data.canWithdraw(r)) {
             <app-confirm-button
               icon="close"

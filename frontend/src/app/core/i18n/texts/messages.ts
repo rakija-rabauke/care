@@ -12,6 +12,7 @@ export const MESSAGES_DE = {
   'messages.empty': 'Bitte schreiben Sie zuerst eine Nachricht.',
   'messages.failed': 'Die Nachricht konnte nicht gesendet werden. Bitte versuchen Sie es noch einmal.',
   'messages.teamEmpty': 'Haben Sie eine Frage? Schreiben Sie uns hier.',
+  'messages.start': 'Schreiben Sie die erste Nachricht.',
   'messages.choose': 'Wählen Sie links eine Unterhaltung aus.',
 } as const;
 
@@ -29,5 +30,6 @@ export const MESSAGES_EN: Record<keyof typeof MESSAGES_DE, string> = {
   'messages.empty': 'Please write a message first.',
   'messages.failed': 'The message could not be sent. Please try again.',
   'messages.teamEmpty': 'Do you have a question? Write to us here.',
+  'messages.start': 'Write the first message.',
   'messages.choose': 'Choose a conversation on the left.',
 };

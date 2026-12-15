@@ -69,6 +69,11 @@ describe('OfferDetail', () => {
     expect(el.textContent).toContain('weniger als 24 Stunden');
   });
 
+  it('offers the report after the visit', async () => {
+    const { el } = await show(request({ helper: ME, status: 'done', date: inDays(-3) }));
+    expect(el.querySelector('aside a[href="/rate/1"]')).toBeTruthy();
+  });
+
   it('lists the requests nearby in Austrian time and within the radius', async () => {
     const f = TestBed.createComponent(Nearby);
     const offer = {

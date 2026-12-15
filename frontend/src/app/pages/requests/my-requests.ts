@@ -29,7 +29,7 @@ import { VisitCard } from '../../shared/visit-card/visit-card';
                 <li>
                   <app-visit-card [visit]="r" [link]="['/requests', r.id]">
                     <app-request-dates [request]="r" />
-                    @if (r.status === 'done' && data.canRate(r)) {
+                    @if (data.canRate(r)) {
                       <a class="link" [routerLink]="['/rate', r.id]"><app-icon name="star" [size]="20" />{{ 'requests.rate' | t }}</a>
                     }
                   </app-visit-card>

@@ -116,6 +116,7 @@ export class Register {
   }
 
   protected finish(): void {
-    this.router.navigate([this.auth.home()]);
+    // volunteers have to fill in their profile before the approval
+    this.router.navigate([this.role() === 'volunteer' ? '/profile' : this.auth.home()]);
   }
 }
