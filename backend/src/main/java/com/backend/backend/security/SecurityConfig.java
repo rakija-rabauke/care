@@ -24,6 +24,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/register", "/api/login", "/api/test").permitAll()
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/api/admin/**").hasRole("organisation")
+                        .requestMatchers("/api/cared-persons", "/api/helpers/*").hasRole("relative")
+                        .requestMatchers("/api/me/stats").hasRole("volunteer")
                         .anyRequest().authenticated())
                 .csrf(CsrfConfigurer::spa)
                 .formLogin(f -> f.loginProcessingUrl("/api/login").usernameParameter("email")

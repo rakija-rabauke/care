@@ -12,3 +12,9 @@ spring:
   docker:
     compose:
       file: ../docker-compose.yml
+
+care:
+  demo:
+    password: demo1234 # password of the demo accounts, empty = no demo accounts
+  geocoder:
+    url: https://nominatim.openstreetmap.org
