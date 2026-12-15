@@ -1,21 +1,30 @@
 package com.backend.backend.request;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.*;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 public interface HelpRequestRepository extends JpaRepository<HelpRequest, Long> {
+    /** Only relatives also get cancelled requests */
     @Query("""
         select r from HelpRequest r join fetch r.caredPerson p
-        where p.userId = :userId or r.volunteerId = :userId
+        where ((p.userId = :userId or r.volunteerId = :userId) and r.status <> cancelled)
             or exists (select 1 from Caregiver c where c.caredPersonId = p.id and c.userId = :userId)
         order by r.startsAt""")
     List<HelpRequest> findVisibleTo(Long userId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from HelpRequest r where r.id = :id")
+    Optional<HelpRequest> findForUpdate(Long id);
+
+    List<HelpRequest> findByVolunteerIdAndStatusAndEndsAtBefore(Long volunteerId, RequestStatus status, Instant before);
+
     @Query(nativeQuery = true, value = """
         select r.id, r.type, r.title, r.starts_at, r.ends_at, p.name as for_person, p.district, 
-            ST_Distance(p.area, v.location) / 1000 as distance_km, 
-            ST_Y(p.area::geometry) as lat, ST_X(p.area::geometry) as lng
+            round((ST_Distance(p.area, v.location) / 1000)::numeric, 1)::float8 as distance_km, 
+            ST_Y(p.area::geometry) as lat, ST_X(p.area::geometry) as lng, r.created_at, r.updated_at
         from help_request r
         join cared_person p on p.id = r.cared_person_id
         join volunteer_profile v on v.user_id = :volunteerId

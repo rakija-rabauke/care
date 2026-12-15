@@ -2,7 +2,10 @@ package com.backend.backend.request;
 
 import com.backend.backend.person.CaredPerson;
 import jakarta.persistence.*;
+import org.hibernate.annotations.BatchSize;
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "help_request")
@@ -20,6 +23,12 @@ public class HelpRequest {
     @Enumerated(EnumType.STRING) private RequestStatus status = RequestStatus.open;
     private Instant createdAt = Instant.now();
     private Instant updatedAt;
+
+    @ElementCollection
+    @CollectionTable(name = "request_invitation", joinColumns = @JoinColumn(name = "request_id"))
+    @Column(name = "volunteer_id")
+    @BatchSize(size = 50)
+    private Set<Long> invited = new HashSet<>();
 
     protected HelpRequest() {}
     public HelpRequest(CaredPerson caredPerson, Long createdBy, HelpType type, String title, String note, String destination, Instant startsAt, Instant endsAt) {
@@ -39,6 +48,10 @@ public class HelpRequest {
 
     public CaredPerson getCaredPerson() {
         return caredPerson;
+    }
+
+    public Long getCreatedBy() {
+        return createdBy;
     }
 
     public Long getVolunteerId() {
@@ -71,5 +84,40 @@ public class HelpRequest {
 
     public RequestStatus getStatus() {
         return status;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public Set<Long> getInvited() {
+        return invited;
+    }
+
+    /** Open and not started yet, so that volunteers can still accept it */
+    public boolean isAvailable() {
+        return status == RequestStatus.open && startsAt.isAfter(Instant.now());
+    }
+
+    public void invite(Long volunteerId) {
+        invited.add(volunteerId);
+    }
+
+    /** The volunteer stays saved, so that both sides still see who wanted to come */
+    public void cancel() {
+        status = RequestStatus.cancelled;
+        updatedAt = Instant.now();
+    }
+
+    /** The volunteer cannot come, somebody else can accept the request again */
+    public void reopen() {
+        invited.remove(volunteerId);
+        volunteerId = null;
+        status = RequestStatus.open;
+        updatedAt = Instant.now();
     }
 }

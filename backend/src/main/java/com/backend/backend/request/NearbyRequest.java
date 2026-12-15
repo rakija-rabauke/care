@@ -13,4 +13,6 @@ public interface NearbyRequest {
     double getDistanceKm();
     double getLat();
     double getLng();
+    Instant getCreatedAt();
+    Instant getUpdatedAt();
 }
