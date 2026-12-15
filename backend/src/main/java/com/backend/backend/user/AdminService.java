@@ -18,6 +18,13 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 public class AdminService {
+    /**
+     * district and about are null if a volunteer has not filled in the profile yet, and for all other roles.
+     * certificates stays an empty list until training certificates exist.
+     */
+    public record AdminUserDto(Long id, String email, Role role, String fullName, Instant createdAt, boolean blocked,
+                               boolean approved, String district, String about, List<Object> certificates) {}
+
     private final AppUserRepository users;
     private final VolunteerProfileRepository volunteers;
     private final RequestService requests;
@@ -29,33 +36,33 @@ public class AdminService {
     }
 
     @Transactional(readOnly = true)
-    public List<AdminController.AdminUserDto> findUsers() {
+    public List<AdminUserDto> users() {
         Map<Long, VolunteerProfile> profiles = volunteers.findAll().stream()
                 .collect(Collectors.toMap(VolunteerProfile::getUserId, Function.identity()));
         return users.findAll(Sort.by("fullName")).stream().map(u -> {
             VolunteerProfile v = profiles.get(u.getId());
-            return new AdminController.AdminUserDto(u.getId(), u.getEmail(), u.getRole(), u.getFullName(), u.getCreatedAt(), u.isBlocked(),
-                    u.getRole() != Role.volunteer || (v != null && v.isChecked()),
-                    v == null ? null : v.getDistrict(), v == null ? null : v.getDescription());
+            return new AdminUserDto(u.getId(), u.getEmail(), u.getRole(), u.getFullName(), u.getCreatedAt(), u.isBlocked(),
+                    u.isApproved(), v == null ? null : v.getDistrict(), v == null ? null : v.getDescription(), List.of());
         }).toList();
     }
 
-    /** The team has checked the ID and the training outside of the app */
+    /** The team has checked the documents outside of the app. Volunteers need a profile first, so that they can be found. */
     public void approve(Long id) {
-        if (find(id).getRole() != Role.volunteer) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        VolunteerProfile profile = volunteers.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT));
-        if (!profile.isChecked()) profile.markChecked(Instant.now());
+        AppUser user = find(id);
+        if (!AppUser.needsApproval(user.getRole())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        if (user.getRole() == Role.volunteer && !volunteers.existsById(id)) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        user.approve();
     }
 
-    /** Nobody should wait for a blocked person, so the visits that are not over yet are cancelled as well */
-    public void block(Long myId, Long id) {
-        if (myId.equals(id)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        find(id).setBlocked(true);
+    /** Nobody should wait for a blocked person, so the requests and visits that are not over yet are released as well */
+    public void block(Long adminId, Long id) {
+        if (adminId.equals(id)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        find(id).block();
         requests.releaseAll(id);
     }
 
     public void unblock(Long id) {
-        find(id).setBlocked(false);
+        find(id).unblock();
     }
 
     private AppUser find(Long id) {

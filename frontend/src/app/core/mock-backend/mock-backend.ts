@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, tap, throwError } from 'rxjs';
 import { ActivityInput } from '../activities';
 import { AdminUser } from '../admin';
-import { AuthUser, RegisterInput } from '../auth';
+import { AuthUser } from '../auth';
 import { CertificateInput } from '../certificates';
 import { FaqInput } from '../faqs';
 import { TrainingInput } from '../trainings';
@@ -26,9 +26,10 @@ class MockError {
 }
 
 /**
- * Stand-in for functions the backend does not have yet: organisations, support chat, FAQs, training and activities.
- * Nothing here is secure, everything stays in this browser: the data in localStorage (shared by all tabs), the login of an example account in sessionStorage (one per tab).
- * All other accounts (also admins) use the real backend for registration, login, approval and blocking.
+ * Stand-in for functions the backend does not have yet: functions of organisations, support chat, FAQs,
+ * training and activities. Nothing here is secure, everything stays in this browser: the data in localStorage
+ * (shared by all tabs), the login of an example organisation in sessionStorage (one per tab).
+ * Real accounts, including admins, use the real backend for registration, login, approval and blocking.
  *
  * When the backend offers these addresses (docs/backend-api.md), delete this folder and
  * remove `mockBackendInterceptor` from app.config.ts. Nothing else has to change.
@@ -49,9 +50,7 @@ export class MockBackend {
       case '/api/logout':
         return this.logout(req, next);
       case '/api/register':
-        return (req.body as RegisterInput).role === 'organisation'
-          ? this.respond(req, () => this.registerOrganisation(req.body as RegisterInput))
-          : next(req);
+        return next(req);
     }
     if (req.url.startsWith('/api/admin/users')) return this.users(req, next);
     return MOCKED.test(req.url) ? this.respond(req, () => this.route(req)) : next(req);
@@ -96,21 +95,6 @@ export class MockBackend {
     this.setSession(null);
     // also end a real session that may be left from before
     return next(req).pipe(catchError(() => of(new HttpResponse({ status: 200 }))));
-  }
-
-  private registerOrganisation(input: RegisterInput): AuthUser {
-    if (this.accountByEmail(input.email)) this.fail(409);
-    const account: MockAccount = {
-      id: this.state.nextId++,
-      email: input.email,
-      role: 'organisation',
-      fullName: input.fullName,
-      createdAt: new Date().toISOString(),
-      blocked: false,
-      approved: false,
-    };
-    this.state.accounts.push(account);
-    return this.toUser(account);
   }
 
   /** The list comes from the backend, the organisations from here */
@@ -159,9 +143,13 @@ export class MockBackend {
     }
   }
 
+  /** Users, approval and blocking are in the real backend, see MOCKED */
   private admin(req: HttpRequest<unknown>, [area, id, action]: string[]): unknown {
     if (area === 'activities') return this.edit('DELETE', this.state.activities, id);
-    return id ? this.support(req, Number(id), true, action) : this.supportConversations();
+    if (area === 'support') {
+      return id ? this.support(req, this.account(Number(id)).id, true, action) : this.supportConversations();
+    }
+    return this.fail(404);
   }
 
   /** Chat between one user and the team, seen from one of the two sides */

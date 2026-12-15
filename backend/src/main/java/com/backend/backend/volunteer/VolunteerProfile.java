@@ -53,14 +53,6 @@ public class VolunteerProfile {
         return userId;
     }
 
-    public boolean isChecked() {
-        return idCheckedAt != null && /* policeCheckedAt != null && */ trainingCompletedAt != null;
-    }
-
-    public void markChecked(Instant at) {
-        idCheckedAt = /* policeCheckedAt = */ trainingCompletedAt = at;
-    }
-
     public String getDescription() {
         return description;
     }

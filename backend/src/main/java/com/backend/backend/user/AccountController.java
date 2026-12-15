@@ -1,7 +1,6 @@
 package com.backend.backend.user;
 
 import com.backend.backend.security.CurrentUser;
-import com.backend.backend.volunteer.VolunteerProfile;
 import com.backend.backend.volunteer.VolunteerProfileRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -13,7 +12,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.EnumSet;
-import java.util.Optional;
 import java.util.Set;
 
 @RestController
@@ -22,14 +20,14 @@ public class AccountController {
     public record RegisterDto(@NotBlank @Email String email, @NotNull @Size(min = 8, max = 72) String password,
                               @NotNull Role role, @NotBlank @Size(max = 255) String fullName) {}
 
-    /** approved: volunteers need checked documents before they see requests, all others are always approved */
+    /** approved: volunteers and organisations need the approval of an admin, all others are always approved */
     public record UserDto(Long id, String email, Role role, String fullName, boolean approved, boolean hasProfile) {}
 
     private final AppUserRepository users;
     private final AccountService accounts;
     private final VolunteerProfileRepository volunteers;
 
-    private static final Set<Role> ALLOWED_USER_ROLES = EnumSet.of(Role.relative, Role.volunteer, Role.self);
+    private static final Set<Role> ALLOWED_USER_ROLES = EnumSet.of(Role.relative, Role.volunteer, Role.self, Role.organisation);
 
     AccountController(AppUserRepository users, AccountService accounts, VolunteerProfileRepository volunteers) {
         this.users = users;
@@ -50,8 +48,6 @@ public class AccountController {
     }
 
     private UserDto dto(AppUser u) {
-        Optional<VolunteerProfile> profile = volunteers.findById(u.getId());
-        boolean approved = u.getRole() != Role.volunteer || profile.map(VolunteerProfile::isChecked).orElse(false);
-        return new UserDto(u.getId(), u.getEmail(), u.getRole(), u.getFullName(), approved, profile.isPresent());
+        return new UserDto(u.getId(), u.getEmail(), u.getRole(), u.getFullName(), u.isApproved(), volunteers.existsById(u.getId()));
     }
 }

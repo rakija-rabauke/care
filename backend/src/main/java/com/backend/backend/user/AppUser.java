@@ -17,6 +17,7 @@ public class AppUser {
     private boolean emailReminder = true;
     private boolean smsReminder = true;
     private boolean emailMessages = false;
+    private Instant approvedAt;
     private boolean blocked = false;
 
     protected AppUser() {}
@@ -25,6 +26,7 @@ public class AppUser {
         this.passwordHash = passwordHash;
         this.role = role;
         this.fullName = fullName;
+        this.approvedAt = needsApproval(role) ? null : createdAt;
     }
 
     public Long getId() {
@@ -47,15 +49,31 @@ public class AppUser {
         return fullName;
     }
 
-    public Instant getCreatedAt() {
-        return createdAt;
+    public void approve() {
+        if (approvedAt == null) approvedAt = Instant.now();
+    }
+
+    public void block() {
+        blocked = true;
+    }
+
+    public void unblock() {
+        blocked = false;
+    }
+
+    public boolean isApproved() {
+        return approvedAt != null;
     }
 
     public boolean isBlocked() {
         return blocked;
     }
 
-    public void setBlocked(boolean blocked) {
-        this.blocked = blocked;
+    public static boolean needsApproval(Role role) {
+        return role == Role.volunteer || role == Role.organisation;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
     }
 }

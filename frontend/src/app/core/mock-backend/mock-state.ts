@@ -22,6 +22,7 @@ export interface MockState {
 
 /** Accounts with a higher id only exist here */
 export const FIRST_MOCK_ID = 900000;
+/** Ids of the example accounts. */
 const ORGANISATION = 900002;
 const NEW_ORGANISATION = 900003;
 const RELATIVE = 900005;

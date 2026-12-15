@@ -4,6 +4,8 @@ import com.backend.backend.common.Geo;
 import com.backend.backend.user.UserRef;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.LocalDate;
@@ -11,6 +13,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
@@ -19,6 +22,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class RequestTests extends DemoAccountTests {
     private static final int IN_A_WEEK = 7;
+
+    @Value("${care.demo.password}")
+    private String demoPassword;
 
     @Test
     void volunteerSeesTheAddressOnlyAfterAccepting() throws Exception {
@@ -137,6 +143,16 @@ class RequestTests extends DemoAccountTests {
         // 5 km is the largest radius in the frontend
         as(lisa, get("/api/nearby?radiusKm=5")).andExpect(status().isOk()).andExpect(jsonPath("$", empty()));
         as(lisa, get("/api/me/stats")).andExpect(jsonPath("$.points").value(0));
+    }
+
+    @Test
+    void demoAdminCanLogIn() throws Exception {
+        var session = mvc.perform(post("/api/login").with(csrf()).param("email", "admin@beispiel.at").param("password", demoPassword))
+                .andExpect(status().isNoContent())
+                .andReturn().getRequest().getSession();
+        mvc.perform(get("/api/me").session((MockHttpSession) session))
+                .andExpect(jsonPath("$.role").value("admin"))
+                .andExpect(jsonPath("$.approved").value(true));
     }
 
     @Test
