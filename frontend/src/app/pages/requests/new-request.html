@@ -71,6 +71,25 @@
         }
       </fieldset>
     }
+    @if (data.requests().length) {
+      <div class="field">
+        <label class="field__label" for="field-template">{{ 'wizard.template' | t }}</label>
+        <p class="field__hint" id="field-template-hint">
+          {{ (!person() ? 'wizard.templateChoosePerson' : templates().length ? 'wizard.templateHint' : type() ? 'wizard.templateNoneType' : 'wizard.templateNone') | t: { person: person()?.name ?? '', type: type() ? ('type.' + type() | t) : '' } }}
+        </p>
+        <select
+          id="field-template"
+          aria-describedby="field-template-hint"
+          [disabled]="!person() || !templates().length"
+          (change)="applyTemplate($any($event.target).value)"
+        >
+          <option value="" [selected]="templateId() === null">{{ 'wizard.templateEmpty' | t }}</option>
+          @for (r of templates(); track r.id) {
+            <option [value]="r.id" [selected]="templateId() === r.id">{{ 'type.' + r.type | t }} · {{ r.title }} ({{ templateDate(r.date) }})</option>
+          }
+        </select>
+      </div>
+    }
     <div class="actions">
       <a routerLink="/" class="btn btn--secondary">{{ 'common.cancel' | t }}</a>
       <button type="button" class="btn btn--primary" (click)="next()">{{ 'wizard.next2' | t }}</button>
@@ -112,6 +131,7 @@
       type="date"
       [label]="'wizard.date' | t"
       [hint]="'wizard.dateHint' | t"
+      [min]="today"
       [error]="error('date')"
       [(value)]="date"
     />
@@ -121,16 +141,20 @@
         [label]="'wizard.start' | t"
         [hint]="'wizard.startHint' | t"
         autocomplete="off"
+        inputmode="numeric"
         [error]="error('start')"
         [(value)]="start"
+        (blurred)="completeTime(start)"
       />
       <app-text-field
         fieldId="field-end"
         [label]="'wizard.end' | t"
         [hint]="'wizard.endHint' | t"
         autocomplete="off"
+        inputmode="numeric"
         [error]="error('end')"
         [(value)]="end"
+        (blurred)="completeTime(end)"
       />
     </div>
     <div class="field">

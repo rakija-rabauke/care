@@ -27,9 +27,17 @@ export const weekdayShort = (iso: string, locale: string): string =>
 export const nameList = (names: string[], locale: string): string =>
   new Intl.ListFormat(locale, { type: 'conjunction' }).format(names);
 
-export const isTime = (value: string): boolean => /^([01]?\d|2[0-3]):[0-5]\d$/.test(value.trim());
+export const normalizeTime = (value: string): string => {
+  const text = value.trim().replace(/\s*(uhr|h)$/i, '');
+  const match = /^(\d{1,2})(?:[:.,\s]?(\d{2}))?$/.exec(text) ?? /^(\d)(\d{2})$/.exec(text);
+  if (!match) return value.trim();
+  const hours = Number(match[1]);
+  const minutes = Number(match[2] ?? 0);
+  if (hours > 23 || minutes > 59) return value.trim();
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+};
 
-export const normalizeTime = (value: string): string => value.trim().padStart(5, '0');
+export const isTime = (value: string): boolean => /^([01]\d|2[0-3]):[0-5]\d$/.test(normalizeTime(value));
 
 /** Time of a chat message: only the time today, otherwise with the date */
 export const messageTime = (isoInstant: string, locale: string): string => {

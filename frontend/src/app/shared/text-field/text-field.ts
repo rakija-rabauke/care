@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
 import { Icon, IconName } from '../icon/icon';
 
 @Component({
@@ -20,10 +20,13 @@ import { Icon, IconName } from '../icon/icon';
           [type]="type()"
           [value]="value()"
           [attr.autocomplete]="autocomplete()"
+          [attr.min]="min()"
+          [attr.inputmode]="inputmode()"
           [attr.aria-describedby]="describedBy()"
           [attr.aria-invalid]="error() ? true : null"
           [required]="required()"
           (input)="value.set($any($event.target).value)"
+          (blur)="blurred.emit()"
         />
       </div>
       @if (error()) {
@@ -43,7 +46,12 @@ export class TextField {
   readonly autocomplete = input<string | null>(null);
   readonly required = input(false);
   readonly icon = input<IconName | null>(null);
+  /** Earliest allowed value, e.g. for a date */
+  readonly min = input<string | null>(null);
+  readonly inputmode = input<string | null>(null);
   readonly value = model('');
+  /** Emitted when the field loses focus */
+  readonly blurred = output<void>();
 
   protected readonly describedBy = computed(() => {
     const ids = [];
