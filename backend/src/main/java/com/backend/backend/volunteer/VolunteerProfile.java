@@ -38,6 +38,21 @@ public class VolunteerProfile {
         this.location = location;
     }
 
+    /** location is null if the address has not changed */
+    public void update(String description, String district, Point location, Set<HelpType> helpTypes, Set<Availability> availability) {
+        this.description = description;
+        this.district = district;
+        if (location != null) this.location = location;
+        this.helpTypes.retainAll(helpTypes);
+        this.helpTypes.addAll(helpTypes);
+        this.availability.retainAll(availability);
+        this.availability.addAll(availability);
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
     public boolean isChecked() {
         return idCheckedAt != null && /* policeCheckedAt != null && */ trainingCompletedAt != null;
     }

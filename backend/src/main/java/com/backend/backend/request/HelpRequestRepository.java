@@ -19,6 +19,23 @@ public interface HelpRequestRepository extends JpaRepository<HelpRequest, Long> 
     @Query("select r from HelpRequest r where r.id = :id")
     Optional<HelpRequest> findForUpdate(Long id);
 
+    boolean existsByCreatedByAndVolunteerId(Long createdBy, Long volunteerId);
+
+    boolean existsByCreatedByAndStatusAndStartsAtAfter(Long createdBy, RequestStatus status, Instant after);
+
+    /** Requests and visits of a user that are not over yet */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        select r from HelpRequest r
+        where r.status <> cancelled and r.endsAt > :now
+            and (r.createdBy = :userId or r.volunteerId = :userId
+                or r.caredPerson.id in (select p.id from CaredPerson p where p.userId = :userId))""")
+    List<HelpRequest> findActiveForUpdate(Long userId, Instant now);
+
+    @Modifying(flushAutomatically = true)
+    @Query(nativeQuery = true, value = "delete from request_invitation where volunteer_id = :volunteerId")
+    void deleteInvitations(Long volunteerId);
+
     List<HelpRequest> findByVolunteerIdAndStatusAndEndsAtBefore(Long volunteerId, RequestStatus status, Instant before);
 
     @Query(nativeQuery = true, value = """

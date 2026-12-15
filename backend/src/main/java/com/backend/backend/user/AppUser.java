@@ -17,6 +17,7 @@ public class AppUser {
     private boolean emailReminder = true;
     private boolean smsReminder = true;
     private boolean emailMessages = false;
+    private boolean blocked = false;
 
     protected AppUser() {}
     public AppUser(String email, String passwordHash, Role role, String fullName) {
@@ -44,5 +45,17 @@ public class AppUser {
 
     public String getFullName() {
         return fullName;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public boolean isBlocked() {
+        return blocked;
+    }
+
+    public void setBlocked(boolean blocked) {
+        this.blocked = blocked;
     }
 }

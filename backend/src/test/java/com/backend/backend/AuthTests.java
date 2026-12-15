@@ -70,7 +70,8 @@ class AuthTests {
     }
 
     @Test
-    void organisationCannotRegister() throws Exception {
+    void organisationsAndAdminsCannotRegister() throws Exception {
+        register("admin2@b.at", PASSWORD, "admin").andExpect(status().isBadRequest());
         register("org@b.at", PASSWORD, "organisation").andExpect(status().isBadRequest());
     }
 
@@ -88,8 +89,8 @@ class AuthTests {
 
     @ParameterizedTest
     @EnumSource(Role.class)
-    void onlyOrganisationsCreateOrganisations(Role role) throws Exception {
-        boolean allowed = role == Role.organisation;
+    void onlyAdminsCreateOrganisations(Role role) throws Exception {
+        boolean allowed = role == Role.admin;
         createOrganisation(role).andExpect(allowed ? status().isCreated() : status().isForbidden());
         if (allowed) login("new-org@b.at", PASSWORD, 204);
     }
@@ -101,7 +102,7 @@ class AuthTests {
 
     private ResultActions createOrganisation(Role role) throws Exception {
         return mvc.perform(post("/api/admin/organisations").with(csrf())
-                .with(user(new CurrentUser(1L, "me@b.at", "", role)))
+                .with(user(new CurrentUser(1L, "me@b.at", "", role, false)))
                 .contentType(MediaType.APPLICATION_JSON).content("""
                         {"email":"new-org@b.at","password":"%s","name":"New Org"}""".formatted(PASSWORD)));
     }

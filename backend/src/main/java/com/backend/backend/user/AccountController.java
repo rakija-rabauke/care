@@ -13,6 +13,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.EnumSet;
+import java.util.Optional;
 import java.util.Set;
 
 @RestController
@@ -22,7 +23,7 @@ public class AccountController {
                               @NotNull Role role, @NotBlank @Size(max = 255) String fullName) {}
 
     /** approved: volunteers need checked documents before they see requests, all others are always approved */
-    public record UserDto(Long id, String email, Role role, String fullName, boolean approved) {}
+    public record UserDto(Long id, String email, Role role, String fullName, boolean approved, boolean hasProfile) {}
 
     private final AppUserRepository users;
     private final AccountService accounts;
@@ -49,8 +50,8 @@ public class AccountController {
     }
 
     private UserDto dto(AppUser u) {
-        boolean approved = u.getRole() != Role.volunteer
-                || volunteers.findById(u.getId()).map(VolunteerProfile::isChecked).orElse(false);
-        return new UserDto(u.getId(), u.getEmail(), u.getRole(), u.getFullName(), approved);
+        Optional<VolunteerProfile> profile = volunteers.findById(u.getId());
+        boolean approved = u.getRole() != Role.volunteer || profile.map(VolunteerProfile::isChecked).orElse(false);
+        return new UserDto(u.getId(), u.getEmail(), u.getRole(), u.getFullName(), approved, profile.isPresent());
     }
 }
