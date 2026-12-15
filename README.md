@@ -71,10 +71,11 @@ Created once on the first start, with example requests around that day. The pass
 | `isabella.m@beispiel.at`, `thomas.k@beispiel.at`, `sabine.r@beispiel.at` | checked volunteers |
 | `peter.w@beispiel.at` | relative without requests, cares for Rosa in Traun |
 | `lisa.h@beispiel.at`, `markus.b@beispiel.at` | checked volunteers in Traun without visits |
+| `admin@beispiel.at` | admin, approves volunteers and blocks accounts |
 
-Use the last three to start without example data: they only see the requests that Peter creates.
+Use Peter, Lisa and Markus to start without example data: they only see the requests that Peter creates.
 
-`admin@beispiel.at` and `organisation@beispiel.at` only exist in the browser (mock backend) and accept every password.
+`organisation@beispiel.at` only exists in the browser (mock backend) and accepts every password.
 
 For new dates, delete the local database with `docker compose down -v` and start again.
 
