@@ -27,6 +27,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
       SERVER_FORWARD_HEADERS_STRATEGY: framework
       SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
+      CARE_DEMO_PASSWORD: ${CARE_DEMO_PASSWORD:-}
       JAVA_TOOL_OPTIONS: -Xmx512m
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/test"]

@@ -60,6 +60,24 @@ Open http://localhost:4200.
 
 Dev server forwards every request starting with `/api` to `localhost:8080` (no cors config needed)
 
+### Demo accounts
+
+Created once on the first start, with example requests around that day. The password is `care.demo.password` in `application.yml` (locally `demo1234`), on the server `CARE_DEMO_PASSWORD` in `.env`.
+
+| E-mail | Role |
+|---|---|
+| `james.s@beispiel.at` | relative, cares for Eva and Josef |
+| `anna.f@beispiel.at`, `walter.b@beispiel.at` | relatives |
+| `isabella.m@beispiel.at`, `thomas.k@beispiel.at`, `sabine.r@beispiel.at` | checked volunteers |
+| `peter.w@beispiel.at` | relative without requests, cares for Rosa in Traun |
+| `lisa.h@beispiel.at`, `markus.b@beispiel.at` | checked volunteers in Traun without visits |
+
+Use the last three to start without example data: they only see the requests that Peter creates.
+
+`admin@beispiel.at` and `organisation@beispiel.at` only exist in the browser (mock backend) and accept every password.
+
+For new dates, delete the local database with `docker compose down -v` and start again.
+
 ### Local database access
 
 | Setting         | Value |

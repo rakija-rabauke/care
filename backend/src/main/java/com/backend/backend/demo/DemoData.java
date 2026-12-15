@@ -1,0 +1,45 @@
+package com.backend.backend.demo;
+
+import com.backend.backend.user.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import javax.sql.DataSource;
+
+/** Accounts and requests for trying out the prototype, created once on the first start */
+@Component
+public class DemoData implements ApplicationRunner {
+    private final AppUserRepository users;
+    private final AccountService accounts;
+    private final DataSource dataSource;
+    private final String password;
+
+    DemoData(AppUserRepository users, AccountService accounts, DataSource dataSource, @Value("${care.demo.password}") String password) {
+        this.users = users;
+        this.accounts = accounts;
+        this.dataSource = dataSource;
+        this.password = password;
+    }
+
+    @Override
+    @Transactional
+    public void run(ApplicationArguments args) {
+        if (password.isBlank() || users.findByEmail("james.s@beispiel.at").isPresent()) return;
+        accounts.create("james.s@beispiel.at", password, Role.relative, "James S.");
+        accounts.create("anna.f@beispiel.at", password, Role.relative, "Anna F.");
+        accounts.create("walter.b@beispiel.at", password, Role.relative, "Walter B.");
+        accounts.create("isabella.m@beispiel.at", password, Role.volunteer, "Isabella M.");
+        accounts.create("thomas.k@beispiel.at", password, Role.volunteer, "Thomas K.");
+        accounts.create("sabine.r@beispiel.at", password, Role.volunteer, "Sabine R.");
+        // no requests yet, far away from the others so that they only see what they create themselves
+        accounts.create("peter.w@beispiel.at", password, Role.relative, "Peter W.");
+        accounts.create("lisa.h@beispiel.at", password, Role.volunteer, "Lisa H.");
+        accounts.create("markus.b@beispiel.at", password, Role.volunteer, "Markus B.");
+        new ResourceDatabasePopulator(false, false, "UTF-8", new ClassPathResource("demo-data.sql")).execute(dataSource);
+    }
+}
