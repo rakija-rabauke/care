@@ -8,8 +8,8 @@
       <section class="card today__highlight" aria-labelledby="today">
         <h2 id="today" class="tag today__label"><app-icon name="bell" [size]="22" />{{ 'start.todayLabel' | t }}</h2>
         <div class="today__who">
-          <span class="avatar avatar--xl" aria-hidden="true">{{ data.helper(visit.helperId)?.initials }}</span>
-          <p class="today__big">{{ 'start.comesAt' | t: { time: visit.start, name: helperFirstName(visit.helperId) } }}</p>
+          <span class="avatar avatar--xl" aria-hidden="true">{{ initials(visit.helper?.name ?? '') }}</span>
+          <p class="today__big">{{ 'start.comesAt' | t: { time: visit.start, name: firstName(visit.helper) } }}</p>
         </div>
         <p class="today__text">{{ 'start.together' | t: { what: visit.title } }}</p>
       </section>
@@ -22,7 +22,7 @@
         <h2 id="later">{{ dayName(visit.date) }}</h2>
         <p class="card meta today__text">
           <app-icon name="calendar" [size]="36" />
-          {{ 'start.laterText' | t: { time: visit.start, what: visit.title, name: helperFirstName(visit.helperId) } }}
+          {{ 'start.laterText' | t: { time: visit.start, what: visit.title, name: firstName(visit.helper) } }}
         </p>
       </section>
     }
@@ -62,7 +62,7 @@
             @for (visit of nextVisits(); track visit.id) {
               <li><app-visit-card [visit]="visit" [link]="['/nearby', visit.id]" /></li>
             } @empty {
-              <li class="card">{{ 'start.noVisits' | t }}</li>
+              <li class="card">{{ (data.loaded() ? 'start.noVisits' : 'common.loading') | t }}</li>
             }
           </ul>
         </section>
@@ -96,7 +96,7 @@
     <div class="with-sidebar">
       <div class="stack">
         <h1 class="display" tabindex="-1">{{ 'start.greeting' | t: { name: data.user().firstName } }}</h1>
-        <p class="text-l text-muted">{{ 'start.today' | t: { date: today(), person: personsWithRelation() } }}</p>
+        <p class="text-l text-muted">{{ data.caresFor().length ? ('start.today' | t: { date: today(), person: personsWithRelation() }) : ('start.todayIs' | t: { date: today() }) }}</p>
 
         <div class="btn-row">
           <a routerLink="/requests/new" class="btn btn--primary"><app-icon name="plus" />{{ 'start.request' | t }}</a>
@@ -107,10 +107,12 @@
         </div>
 
         <section class="stack stack--s" aria-labelledby="next-visits">
-          <h2 id="next-visits">{{ 'start.next' | t: { person: personNames() } }}</h2>
+          <h2 id="next-visits">{{ personNames() ? ('start.next' | t: { person: personNames() }) : ('start.myVisits' | t) }}</h2>
           <ul class="list-reset grid">
             @for (visit of nextVisits(); track visit.id) {
               <li><app-visit-card [visit]="visit" [link]="['/requests', visit.id]" /></li>
+            } @empty {
+              <li class="card text-muted">{{ (data.loaded() ? 'requests.empty' : 'common.loading') | t }}</li>
             }
           </ul>
         </section>
@@ -139,11 +141,13 @@
           </a>
         </section>
 
-        <section class="card stack stack--s">
-          <h2 class="start__side-title">{{ 'start.newMessage' | t }}</h2>
-          <p class="meta meta--top"><app-icon name="chat" />{{ lastMessage().conv.name }}: „{{ lastMessage().text }}“</p>
-          <a [routerLink]="['/messages', lastMessage().conv.id]" class="link">{{ 'start.toMessages' | t }}</a>
-        </section>
+        @if (lastMessage().text) {
+          <section class="card stack stack--s">
+            <h2 class="start__side-title">{{ 'start.newMessage' | t }}</h2>
+            <p class="meta meta--top"><app-icon name="chat" />{{ lastMessage().conv.name }}: „{{ lastMessage().text }}“</p>
+            <a [routerLink]="['/messages', lastMessage().conv.id]" class="link">{{ 'start.toMessages' | t }}</a>
+          </section>
+        }
 
         <section class="notice notice--warning">
           <app-icon name="phone" />

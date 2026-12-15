@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { dateShort } from '../../core/format';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { HELP_TYPE_ICON } from '../../core/help-types';
-import { HelpRequest } from '../../core/mock-data';
+import { NearbyRequest } from '../../core/mock-data';
 import { Icon } from '../icon/icon';
 import { RequestDates } from '../request-dates/request-dates';
 import { StatusBadge } from '../status-badge/status-badge';
@@ -86,7 +86,7 @@ import { StatusBadge } from '../status-badge/status-badge';
 })
 export class RequestCard {
   protected readonly i18n = inject(I18n);
-  readonly request = input.required<HelpRequest>();
+  readonly request = input.required<NearbyRequest>();
   readonly number = input<number | null>(null);
   protected readonly icon = computed(() => HELP_TYPE_ICON[this.request().type]);
   protected readonly when = computed(

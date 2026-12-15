@@ -9,13 +9,13 @@
           <div class="stack stack--s">
             <p class="text-l" id="cancelled" tabindex="-1"><strong>{{ 'detail.cancelled' | t }}</strong></p>
             <p>{{ 'detail.cancelledText' | t }}</p>
-            @if (helper(); as h) {
+            @if (r.helper; as h) {
               <p>{{ 'detail.cancelledHelper' | t: { name: h.name } }}</p>
-              <a class="link" [routerLink]="['/messages', h.id]"><app-icon name="chat" [size]="22" />{{ 'detail.message' | t }}</a>
+              <a class="link" routerLink="/messages"><app-icon name="chat" [size]="22" />{{ 'detail.message' | t }}</a>
             }
           </div>
         </div>
-      } @else if (sent()) {
+      } @else if (sent() && !r.helper) {
         <div class="notice notice--success">
           <app-icon name="check" [size]="28" />
           <div class="stack stack--s">
@@ -25,6 +25,8 @@
         </div>
       }
     </div>
+
+    <app-action-messages [action]="action" />
 
     <div class="page-head">
       <span class="tag type-{{ r.type }}">{{ 'type.' + r.type | t }}</span>
@@ -49,35 +51,41 @@
 
         @if (r.status === 'cancelled') {
           <a routerLink="/requests/new" class="btn btn--primary start-self"><app-icon name="plus" />{{ 'start.request' | t }}</a>
-        } @else if (helper(); as h) {
+        } @else if (r.helper; as h) {
           <section class="stack stack--s" aria-labelledby="who-comes">
             <h2 id="who-comes">{{ (r.status === 'done' ? 'detail.whoCame' : 'detail.whoComes') | t }}</h2>
-            <app-helper-card [helper]="h" [locale]="i18n.locale()">
-              <a class="btn btn--secondary" [routerLink]="['/helpers', h.id]"><app-icon name="user" />{{ 'detail.profile' | t }}</a>
-              <a class="btn btn--primary" [routerLink]="['/messages', h.id]"><app-icon name="chat" />{{ 'detail.message' | t }}</a>
-            </app-helper-card>
+            @if (helper.hasValue()) {
+              <app-helper-card [helper]="helper.value()" [locale]="i18n.locale()">
+                <a class="btn btn--secondary" [routerLink]="['/helpers', h.id]"><app-icon name="user" />{{ 'detail.profile' | t }}</a>
+                <a class="btn btn--primary" routerLink="/messages"><app-icon name="chat" />{{ 'detail.message' | t }}</a>
+              </app-helper-card>
+            } @else {
+              <p class="card">{{ h.name }}</p>
+            }
           </section>
           @if (r.status === 'done' && data.canRate(r)) {
             <a class="btn btn--primary start-self" [routerLink]="['/rate', r.id]"><app-icon name="star" />{{ 'requests.rate' | t }}</a>
           }
-        } @else {
+        } @else if (suggestions.hasValue()) {
           <section class="stack stack--s" aria-labelledby="suggestions">
             <h2 id="suggestions">{{ 'detail.suggestions' | t }}</h2>
             <p class="text-muted">{{ 'detail.suggestionsHint' | t }}</p>
             <ul class="list-reset grid grid--3">
-              @for (h of suggestions(); track h.id) {
+              @for (h of suggestions.value(); track h.id) {
                 <li>
                   <app-helper-card [helper]="h" [locale]="i18n.locale()">
                     <a class="btn btn--secondary" [routerLink]="['/helpers', h.id]">{{ 'detail.profile' | t }}<span class="sr-only">: {{ h.name }}</span></a>
                     @if (r.invited.includes(h.id)) {
                       <p class="verified" role="status"><app-icon name="check" [size]="20" />{{ 'detail.invited' | t }}</p>
                     } @else {
-                      <button type="button" class="btn btn--primary" (click)="data.invite(r.id, h.id)">
+                      <button type="button" class="btn btn--primary" [disabled]="action.pending()" (click)="invite(h.id)">
                         {{ 'detail.invite' | t }}<span class="sr-only">: {{ h.name }}</span>
                       </button>
                     }
                   </app-helper-card>
                 </li>
+              } @empty {
+                <li class="card">{{ 'detail.noSuggestions' | t }}</li>
               }
             </ul>
           </section>
@@ -103,6 +111,8 @@
         }
       </aside>
     </div>
+  } @else if (!data.loaded()) {
+    <p class="text-muted">{{ 'common.loading' | t }}</p>
   } @else {
     <h1 tabindex="-1">{{ 'page.notFound' | t }}</h1>
     <a routerLink="/requests" class="link"><app-icon name="back" [size]="22" />{{ 'requests.backToList' | t }}</a>

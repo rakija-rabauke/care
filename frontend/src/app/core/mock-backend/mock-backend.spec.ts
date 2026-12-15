@@ -39,11 +39,11 @@ describe('MockBackend', () => {
     expect((await get<unknown[]>('/api/admin/users')).length).toBe(5);
   });
 
-  it('uses the real backend for real accounts and counts them as approved', async () => {
+  it('uses the real backend for real accounts', async () => {
     const done = auth.login('vera@b.at', 'geheim123');
     real.expectOne('/api/login').flush(null, { status: 204, statusText: 'No Content' });
     await Promise.resolve();
-    real.expectOne('/api/me').flush({ id: 3, email: 'vera@b.at', role: 'volunteer', fullName: 'Vera V.' });
+    real.expectOne('/api/me').flush({ id: 3, email: 'vera@b.at', role: 'volunteer', fullName: 'Vera V.', approved: true });
     await done;
     expect(auth.user()).toMatchObject({ id: 3, approved: true });
   });
@@ -61,22 +61,22 @@ describe('MockBackend', () => {
   });
 
   it('logs out blocked users and does not let them in again', async () => {
-    await auth.login('angehoerige@beispiel.at', 'x');
+    await auth.login('organisation@beispiel.at', 'x');
     const id = auth.user()!.id;
     await auth.login('admin@beispiel.at', 'x');
     await expect(put(`/api/admin/users/${auth.user()!.id}/block`)).rejects.toMatchObject({ status: 400 });
     await put(`/api/admin/users/${id}/block`);
-    await expect(auth.login('angehoerige@beispiel.at', 'x')).rejects.toMatchObject({ status: 423 });
+    await expect(auth.login('organisation@beispiel.at', 'x')).rejects.toMatchObject({ status: 423 });
   });
 
   it('connects the chat of a user with the team', async () => {
-    await auth.login('angehoerige@beispiel.at', 'x');
+    await auth.login('organisation@beispiel.at', 'x');
     const id = auth.user()!.id;
     await post('/api/support', { text: 'Hallo' });
     await auth.login('admin@beispiel.at', 'x');
-    expect(await get('/api/admin/support')).toMatchObject([{ userId: id, lastText: 'Hallo', unread: 2 }]);
+    expect(await get('/api/admin/support')).toMatchObject([{ userId: id, lastText: 'Hallo', unread: 1 }, {}]);
     await post(`/api/admin/support/${id}/read`);
-    expect(await get('/api/admin/support')).toMatchObject([{ unread: 0 }]);
+    expect(await get('/api/admin/support')).toMatchObject([{ unread: 0 }, {}]);
   });
 
   it('lets organisations only change their own activities', async () => {

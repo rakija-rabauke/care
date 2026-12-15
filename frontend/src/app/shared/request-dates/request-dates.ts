@@ -24,7 +24,7 @@ import { HelpRequest } from '../../core/mock-data';
 })
 export class RequestDates {
   private readonly i18n = inject(I18n);
-  readonly request = input.required<HelpRequest>();
+  readonly request = input.required<Pick<HelpRequest, 'createdAt' | 'updatedAt'>>();
   protected readonly created = computed(() => dateTime(this.request().createdAt, this.i18n.locale()));
   protected readonly updated = computed(() => {
     const updatedAt = this.request().updatedAt;

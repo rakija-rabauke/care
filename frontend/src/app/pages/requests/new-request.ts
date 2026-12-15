@@ -1,10 +1,13 @@
+import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { ActionState } from '../../core/action-state';
 import { Data } from '../../core/data';
 import { dateLong, isTime, normalizeTime } from '../../core/format';
 import { HELP_TYPES, HELP_TYPE_ICON } from '../../core/help-types';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
-import { HelpType, TODAY } from '../../core/mock-data';
+import { HelpType, Helper, TODAY } from '../../core/mock-data';
+import { ActionMessages } from '../../shared/action-messages/action-messages';
 import { Icon } from '../../shared/icon/icon';
 import { Steps } from '../../shared/steps/steps';
 import { TextField } from '../../shared/text-field/text-field';
@@ -13,13 +16,13 @@ type Step = 1 | 2 | 3;
 
 @Component({
   selector: 'app-new-request',
-  imports: [RouterLink, Icon, Steps, TextField, TranslatePipe],
+  imports: [RouterLink, ActionMessages, Icon, Steps, TextField, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-request.html',
   styleUrl: './new-request.scss',
 })
 export class NewRequest {
-  private readonly data = inject(Data);
+  protected readonly data = inject(Data);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly i18n = inject(I18n);
@@ -28,6 +31,7 @@ export class NewRequest {
   protected readonly typeIcon = HELP_TYPE_ICON;
   protected readonly step = signal<Step>(1);
   protected readonly showErrors = signal(false);
+  protected readonly action = new ActionState();
 
   // Form values
   protected readonly type = signal<HelpType | null>(null);
@@ -46,7 +50,8 @@ export class NewRequest {
   });
 
   readonly helper = input<string>();
-  protected readonly invitedHelper = computed(() => this.data.helper(this.helper() ?? null));
+  private readonly helperResource = httpResource<Helper>(() => (this.helper() ? `/api/helpers/${this.helper()}` : undefined));
+  protected readonly invitedHelper = computed(() => (this.helperResource.hasValue() ? this.helperResource.value() : undefined));
 
   protected readonly stepLabel = computed(() =>
     this.i18n.t(this.step() === 1 ? 'wizard.step1' : this.step() === 2 ? 'wizard.step2' : 'wizard.step3'),
@@ -82,6 +87,7 @@ export class NewRequest {
       return;
     }
     this.showErrors.set(false);
+    this.action.reset();
     this.goTo((this.step() + 1) as Step);
   }
 
@@ -90,19 +96,27 @@ export class NewRequest {
     setTimeout(() => this.document.querySelector<HTMLElement>('#content h1')?.focus());
   }
 
-  protected submit(): void {
-    const id = this.data.createRequest({
-      type: this.type()!,
-      title: this.title().trim(),
-      date: this.date(),
-      start: normalizeTime(this.start()),
-      end: normalizeTime(this.end()),
-      note: this.note().trim(),
-      destination: this.type() === 'escort' ? this.destination().trim() : undefined,
-      person: this.person()!,
-    });
+  protected async submit(): Promise<void> {
+    let id = 0;
+    const sent = await this.action.run(async () => {
+      id = await this.data.createRequest({
+        caredPersonId: this.person()!.id,
+        type: this.type()!,
+        title: this.title().trim(),
+        date: this.date(),
+        start: normalizeTime(this.start()),
+        end: normalizeTime(this.end()),
+        note: this.note().trim(),
+        destination: this.type() === 'escort' ? this.destination().trim() : null,
+      });
+    }, '');
+    if (!sent) {
+      if (this.action.error() === 400) this.goTo(2);
+      return;
+    }
     const helper = this.invitedHelper();
-    if (helper) this.data.invite(id, helper.id);
+    // The request is already saved. If the invitation fails, the next page offers it again.
+    if (helper) await this.data.invite(id, helper.id).catch(() => undefined);
     this.router.navigate(['/requests', id], { queryParams: { sent: 1 } });
   }
 }

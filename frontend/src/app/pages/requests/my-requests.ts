@@ -37,7 +37,7 @@ import { VisitCard } from '../../shared/visit-card/visit-card';
               }
             </ul>
           } @else {
-            <p class="card text-muted">{{ 'requests.empty' | t }}</p>
+            <p class="card text-muted">{{ (data.loaded() ? 'requests.empty' : 'common.loading') | t }}</p>
           }
         </section>
       }
@@ -55,8 +55,8 @@ export class MyRequests {
   protected readonly groups = computed(() => {
     const mine = this.data.visitsOfUser();
     const groups: { key: TranslationKey; items: HelpRequest[] }[] = [
-      { key: 'requests.waiting', items: mine.filter((r) => r.helperId === null && r.date >= TODAY) },
-      { key: 'requests.confirmed', items: mine.filter((r) => r.helperId !== null && r.status !== 'done' && r.date >= TODAY) },
+      { key: 'requests.waiting', items: mine.filter((r) => r.helper === null && r.date >= TODAY) },
+      { key: 'requests.confirmed', items: mine.filter((r) => r.helper !== null && r.status !== 'done' && r.date >= TODAY) },
       { key: 'requests.past', items: mine.filter((r) => r.status === 'done' || r.date < TODAY) },
     ];
     const cancelled = this.data.cancelledRequests();

@@ -21,7 +21,7 @@
         <div class="stack stack--s">
           <p><strong>{{ r.title }}</strong></p>
           <p>{{ dateText() }} · {{ 'visit.time' | t: { start: r.start, end: r.end } }}</p>
-          <p>{{ asVolunteer() ? ('offer.withWhomText' | t: { person: r.forPerson, name: r.requester }) : ('rate.helper' | t: { name: helper()?.name ?? '' }) }}</p>
+          <p>{{ asVolunteer() ? ('offer.withWhomText' | t: { person: r.forPerson, name: r.requester.name }) : ('rate.helper' | t: { name: helper()?.name ?? '' }) }}</p>
         </div>
       </div>
 
@@ -65,7 +65,7 @@
 
         <div class="field">
           <label class="field__label" for="comment">{{ (asVolunteer() ? 'rate.noteFamily' : 'rate.comment') | t }}</label>
-          <p class="field__hint" id="comment-hint">{{ (asVolunteer() ? 'rate.noteFamilyHint' : 'rate.commentHint') | t: { name: asVolunteer() ? r.requester : (helper()?.name ?? '') } }}</p>
+          <p class="field__hint" id="comment-hint">{{ (asVolunteer() ? 'rate.noteFamilyHint' : 'rate.commentHint') | t: { name: asVolunteer() ? r.requester.name : (helper()?.name ?? '') } }}</p>
           <textarea id="comment" aria-describedby="comment-hint" [value]="comment()" (input)="comment.set($any($event.target).value)"></textarea>
         </div>
 

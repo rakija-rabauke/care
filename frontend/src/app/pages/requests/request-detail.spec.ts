@@ -1,53 +1,71 @@
+import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { Data } from '../../core/data';
+import { NO_CONTENT, answerLoad, inDays, loginAs, request, settle } from '../../core/data.testing';
+import { HelpRequest } from '../../core/mock-data';
 import { MyRequests } from './my-requests';
 import { RequestDetail } from './request-detail';
 
-describe('RequestDetail', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
-  });
+const ISABELLA = { id: 7, name: 'Isabella M.' };
 
-  const open = async (id: number) => {
+describe('RequestDetail', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => (http = loginAs('relative')));
+
+  const open = async (r: HelpRequest) => {
     const f = TestBed.createComponent(RequestDetail);
-    f.componentRef.setInput('id', id);
-    await f.whenStable();
+    f.componentRef.setInput('id', r.id);
+    await answerLoad(http, [r]);
     const el = f.nativeElement as HTMLElement;
     const click = async (selector: string) => {
       el.querySelector<HTMLElement>(selector)!.click();
-      await f.whenStable();
+      await settle();
     };
     return { el, click };
   };
 
   it('withdraws a confirmed request only after the question', async () => {
-    const data = TestBed.inject(Data);
-    const { el, click } = await open(1);
+    const confirmed = request({ status: 'confirmed', helper: ISABELLA });
+    const { el, click } = await open(confirmed);
     await click('.confirm__ask');
     expect(el.querySelector('.confirm__question')?.textContent).toContain('Isabella M. hat schon zugesagt');
-    expect(data.request(1)?.status).toBe('confirmed');
+    http.expectNone('/api/requests/1/cancel');
     await click('.confirm__yes');
-    expect(data.request(1)?.status).toBe('cancelled');
+    http.expectOne({ method: 'POST', url: '/api/requests/1/cancel' }).flush(null, NO_CONTENT);
+    await answerLoad(http, [{ ...confirmed, status: 'cancelled' }]);
     expect(el.querySelector('#cancelled')).toBeTruthy();
     expect(el.querySelector('app-confirm-button')).toBeNull();
-    expect(data.visitsOfUser().some((r) => r.id === 1)).toBe(false);
 
     const list = TestBed.createComponent(MyRequests);
-    await list.whenStable();
+    await settle();
     expect((list.nativeElement as HTMLElement).textContent).toContain('Zurückgezogene Anfragen (1)');
   });
 
-  it('removes a withdrawn request from the requests nearby', () => {
-    const data = TestBed.inject(Data);
-    expect(data.openNearby().some((r) => r.id === 2)).toBe(true);
-    data.cancel(2);
-    expect(data.openNearby().some((r) => r.id === 2)).toBe(false);
+  it('shows suggestions for an open request and invites a helper', async () => {
+    const { el, click } = await open(request());
+    http.expectOne('/api/requests/1/suggestions').flush([{ ...ISABELLA, distanceKm: 1.1, district: 'Linz-Urfahr' }]);
+    await settle();
+    expect(el.querySelector('app-helper-card')?.textContent).toContain('1,1 km');
+    await click('app-helper-card button');
+    http.expectOne({ method: 'PUT', url: '/api/requests/1/invitations/7' }).flush(null, NO_CONTENT);
+    await answerLoad(http, [request({ invited: [7] })]);
+    expect(el.querySelector('app-helper-card')?.textContent).toContain('Angefragt');
+    // a new load of the request does not load the suggestions again
+    http.expectNone('/api/requests/1/suggestions');
+  });
+
+  it('tells the user if the backend refuses', async () => {
+    const { el, click } = await open(request());
+    await click('.confirm__ask');
+    await click('.confirm__yes');
+    http.expectOne('/api/requests/1/cancel').flush(null, { status: 409, statusText: 'Conflict' });
+    await settle();
+    expect(el.querySelector('[role=alert]')).toBeTruthy();
+    expect(el.querySelector('#cancelled')).toBeNull();
   });
 
   it('does not offer it for past visits', async () => {
-    const { el } = await open(5);
+    const { el } = await open(request({ status: 'done', date: inDays(-3), helper: ISABELLA }));
     expect(el.querySelector('app-confirm-button')).toBeNull();
   });
 });

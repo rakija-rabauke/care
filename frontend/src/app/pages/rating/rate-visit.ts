@@ -21,7 +21,7 @@ export class RateVisit {
   /** Route parameter :id */
   readonly id = input.required({ transform: numberAttribute });
   protected readonly request = computed(() => this.data.request(this.id()));
-  protected readonly helper = computed(() => this.data.helper(this.request()?.helperId ?? null));
+  protected readonly helper = computed(() => this.request()?.helper ?? null);
   protected readonly asVolunteer = computed(() => this.data.role() === 'volunteer');
   protected readonly dateText = computed(() => {
     const r = this.request();

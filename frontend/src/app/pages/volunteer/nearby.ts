@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Data } from '../../core/data';
 import { toDate } from '../../core/format';
 import { HELP_TYPES } from '../../core/help-types';
@@ -41,6 +41,8 @@ type When = 'all' | 'today' | 'week';
 })
 export class Nearby {
   protected readonly data = inject(Data);
+  /** Query parameter: somebody else was faster */
+  readonly taken = input<string>();
   protected readonly types = HELP_TYPES;
   protected readonly radius = signal(2);
   protected readonly type = signal<HelpType | null>(null);

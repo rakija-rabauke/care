@@ -14,11 +14,7 @@
     }
   </ul>
 
-  <div role="status">
-    @if (savedName(); as name) {
-      <p class="verified"><app-icon name="check" [size]="20" />{{ 'person.saved' | t: { name } }}</p>
-    }
-  </div>
+  <app-action-messages [action]="action" [errorText]="action.error() === 400 ? ('person.errNotFound' | t) : null" />
 
   @if (formOpen()) {
     <form class="stack" novalidate aria-labelledby="person-form-title" (submit)="save($event)">
@@ -45,7 +41,7 @@
       <app-text-field fieldId="person-district" autocomplete="off" [label]="'person.district' | t" [hint]="'person.districtHint' | t" [error]="error('district')" [(value)]="district" />
       <div class="actions">
         <button type="button" class="btn btn--secondary" (click)="close()">{{ 'common.cancel' | t }}</button>
-        <button type="submit" class="btn btn--primary"><app-icon name="check" />{{ 'person.save' | t }}</button>
+        <button type="submit" class="btn btn--primary" [disabled]="action.pending()"><app-icon name="check" />{{ 'person.save' | t }}</button>
       </div>
     </form>
   } @else {

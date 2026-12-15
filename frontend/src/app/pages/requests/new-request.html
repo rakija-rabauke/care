@@ -8,8 +8,16 @@
     <p class="notice"><app-icon name="user" />{{ 'wizard.forHelper' | t: { name: h.name } }}</p>
   }
 
+  <app-action-messages [action]="action" [errorText]="action.error() === 400 ? ('wizard.errInput' | t) : null" />
+
+  @if (data.loaded() && !persons().length) {
+    <h1 tabindex="-1">{{ 'start.request' | t }}</h1>
+    <p class="notice"><app-icon name="users" />{{ 'wizard.noPerson' | t }}</p>
+    <a routerLink="/profile" class="btn btn--primary start-self"><app-icon name="plus" />{{ 'person.add' | t }}</a>
+  }
+
   <!-- Step 1 -->
-  @if (step() === 1) {
+  @if (step() === 1 && persons().length) {
     <h1 id="type-question" tabindex="-1">{{ 'wizard.q1' | t }}</h1>
     <fieldset aria-labelledby="type-question" [attr.aria-describedby]="error('type') ? 'field-type-error' : null">
       <p class="text-muted">{{ 'wizard.chooseOne' | t }}</p>
@@ -215,7 +223,7 @@
     <p class="text-muted">{{ 'wizard.canChange' | t }}</p>
     <div class="actions">
       <button type="button" class="btn btn--secondary" (click)="goTo(2)"><app-icon name="back" />{{ 'wizard.back2' | t }}</button>
-      <button type="button" class="btn btn--primary" (click)="submit()"><app-icon name="check" />{{ 'wizard.send' | t }}</button>
+      <button type="button" class="btn btn--primary" [disabled]="action.pending()" (click)="submit()"><app-icon name="check" />{{ 'wizard.send' | t }}</button>
     </div>
   }
 </div>

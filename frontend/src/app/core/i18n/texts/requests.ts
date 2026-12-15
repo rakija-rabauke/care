@@ -1,7 +1,6 @@
 // Generated texts for request details and volunteer profile.
 export const REQUESTS_DE = {
   'common.verified': 'Geprüft & geschult',
-  'common.rating': '{rating} von 5 Sternen · {count} Bewertungen',
   'common.distance': '{km} km entfernt · {district}',
   'day.mo': 'Montag',
   'day.tu': 'Dienstag',
@@ -27,6 +26,7 @@ export const REQUESTS_DE = {
   'detail.suggestionsHint': 'Alle sind geprüft und haben die Demenz-Schulung gemacht.',
   'detail.invite': 'Für diesen Termin anfragen',
   'detail.invited': 'Angefragt – wir sagen Bescheid',
+  'detail.noSuggestions': 'Im Umkreis von 2 km passt gerade niemand. Alle geprüften Helfer:innen in der Nähe können Ihre Anfrage trotzdem sehen.',
   'detail.cancel': 'Anfrage zurückziehen',
   'detail.cancelConfirm': 'Möchten Sie diese Anfrage wirklich zurückziehen?',
   'detail.cancelConfirmHelper': '{name} hat schon zugesagt. Möchten Sie diese Anfrage wirklich zurückziehen?',
@@ -42,13 +42,10 @@ export const REQUESTS_DE = {
   'profileHelper.helpsWith': 'Ich helfe gern bei',
   'profileHelper.available': 'Meistens verfügbar',
   'profileHelper.notAvailable': 'nicht verfügbar',
-  'profileHelper.reviews': 'Bewertungen',
-  'profileHelper.reviewHead': '{stars} von 5 Sternen · {author}, {date}',
 } as const;
 
 export const REQUESTS_EN: Record<keyof typeof REQUESTS_DE, string> = {
   'common.verified': 'Checked & trained',
-  'common.rating': '{rating} out of 5 stars · {count} reviews',
   'common.distance': '{km} km away · {district}',
   'day.mo': 'Monday',
   'day.tu': 'Tuesday',
@@ -74,6 +71,7 @@ export const REQUESTS_EN: Record<keyof typeof REQUESTS_DE, string> = {
   'detail.suggestionsHint': 'All of them are checked and have completed the dementia training.',
   'detail.invite': 'Ask for this date',
   'detail.invited': 'Asked – we will let you know',
+  'detail.noSuggestions': 'There is no match within 2 km at the moment. All checked volunteers nearby can still see your request.',
   'detail.cancel': 'Withdraw request',
   'detail.cancelConfirm': 'Do you really want to withdraw this request?',
   'detail.cancelConfirmHelper': '{name} has already accepted. Do you really want to withdraw this request?',
@@ -89,6 +87,4 @@ export const REQUESTS_EN: Record<keyof typeof REQUESTS_DE, string> = {
   'profileHelper.helpsWith': 'I like to help with',
   'profileHelper.available': 'Usually available',
   'profileHelper.notAvailable': 'not available',
-  'profileHelper.reviews': 'Reviews',
-  'profileHelper.reviewHead': '{stars} out of 5 stars · {author}, {date}',
 };

@@ -63,6 +63,8 @@ export const REQUEST_FORM_DE = {
   'wizard.errDatePast': 'Das Datum liegt in der Vergangenheit. Bitte wählen Sie heute oder einen späteren Tag.',
   'wizard.errTime': 'Bitte geben Sie die Uhrzeit mit Minuten ein, z. B. {example}.',
   'wizard.errEnd': 'Das Ende muss nach dem Beginn liegen.',
+  'wizard.errInput': 'Bitte prüfen Sie Ihre Angaben. Der Beginn muss in der Zukunft liegen.',
+  'wizard.noPerson': 'Bitte fügen Sie zuerst im Profil die Person hinzu, um die Sie sich kümmern.',
 } as const;
 
 export const REQUEST_FORM_EN: Record<keyof typeof REQUEST_FORM_DE, string> = {
@@ -130,4 +132,6 @@ export const REQUEST_FORM_EN: Record<keyof typeof REQUEST_FORM_DE, string> = {
   'wizard.errDatePast': 'This date is in the past. Please choose today or a later day.',
   'wizard.errTime': 'Please enter the time with minutes, e.g. {example}.',
   'wizard.errEnd': 'The end must be after the start.',
+  'wizard.errInput': 'Please check your details. The start must be in the future.',
+  'wizard.noPerson': 'Please first add the person you are caring for in your profile.',
 };

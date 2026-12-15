@@ -62,7 +62,7 @@ export class MockBackend {
     const email = (req.body as HttpParams).get('email') ?? '';
     const account = this.accountByEmail(email);
     if (account?.blocked) return this.respond(req, () => this.fail(423));
-    // Example accounts accept every password
+    // Example accounts accept every password. Families and volunteers need a real account for their requests.
     if (account && this.isExample(account)) {
       return this.respond(req, () => this.setSession({ userId: account.id, example: true }));
     }
@@ -77,10 +77,8 @@ export class MockBackend {
         const user = event.body as AuthUser;
         const known = this.state.accounts.find((a) => a.id === user.id);
         if (known?.blocked) throw this.error(req, 401);
-        // The real backend has no approval yet, so its accounts count as approved
         const account = {
           ...user,
-          approved: user.approved ?? true,
           blocked: false,
           createdAt: known?.createdAt ?? new Date().toISOString(),
         };
@@ -268,7 +266,7 @@ export class MockBackend {
   }
 
   private isExample(account: MockAccount): boolean {
-    return account.id >= 900000;
+    return account.id >= 900000 && (account.role === 'admin' || account.role === 'organisation');
   }
 
   private toUser({ id, email, role, fullName, approved }: MockAccount): AuthUser {

@@ -1,25 +1,26 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActionState } from '../../core/action-state';
 import { Data } from '../../core/data';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { Relation } from '../../core/mock-data';
+import { ActionMessages } from '../../shared/action-messages/action-messages';
 import { Icon } from '../../shared/icon/icon';
 import { TextField } from '../../shared/text-field/text-field';
 
 @Component({
   selector: 'app-cared-persons',
-  imports: [Icon, TextField, TranslatePipe],
+  imports: [ActionMessages, Icon, TextField, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cared-persons.html',
 })
 export class CaredPersons {
   protected readonly data = inject(Data);
   private readonly i18n = inject(I18n);
-  private readonly document = inject(DOCUMENT);
+  protected readonly action = new ActionState();
 
   protected readonly relations: Relation[] = ['mother', 'father', 'partner', 'grandparent', 'neighbour', 'other'];
   protected readonly formOpen = signal(false);
   protected readonly showErrors = signal(false);
-  protected readonly savedName = signal('');
 
   // Form values
   protected readonly name = signal('');
@@ -46,32 +47,33 @@ export class CaredPersons {
     this.address.set('');
     this.district.set('');
     this.showErrors.set(false);
-    this.savedName.set('');
+    this.action.reset();
     this.formOpen.set(true);
-    this.focus('person-name');
+    this.action.focus('person-name');
   }
 
   protected close(): void {
-    this.formOpen.set(false);
-    this.focus('person-add');
+    this.action.reset();
+    this.hideForm();
   }
 
-  protected save(event: Event): void {
+  protected async save(event: Event): Promise<void> {
     event.preventDefault();
     const relation = this.relation();
     const first = Object.keys(this.errors())[0];
     if (first || !relation) {
       this.showErrors.set(true);
-      this.focus(`person-${first}`);
+      this.action.focus(`person-${first}`);
       return;
     }
     const name = this.name().trim();
-    this.data.addCaredPerson({ name, relation, address: this.address().trim(), district: this.district().trim() });
-    this.savedName.set(name);
-    this.close();
+    const person = { name, relation, address: this.address().trim(), district: this.district().trim() };
+    if (await this.action.run(() => this.data.addCaredPerson(person), this.i18n.t('person.saved', { name }))) this.hideForm();
+    else this.action.focus('person-address');
   }
 
-  private focus(id: string): void {
-    setTimeout(() => this.document.getElementById(id)?.focus());
+  private hideForm(): void {
+    this.formOpen.set(false);
+    this.action.focus('person-add');
   }
 }

@@ -13,6 +13,12 @@
     </p>
   </div>
 
+  <div role="status">
+    @if (taken()) {
+      <p class="notice notice--warning"><app-icon name="alert" />{{ 'nearby.taken' | t }}</p>
+    }
+  </div>
+
   <section class="card stack stack--s" aria-labelledby="filter-title">
     <h2 id="filter-title" class="meta"><app-icon name="filter" />{{ 'nearby.filter' | t }}</h2>
     <div class="grid grid--3">
@@ -53,7 +59,7 @@
       @for (r of results(); track r.id; let i = $index) {
         <li><app-request-card [request]="r" [number]="i + 1" /></li>
       } @empty {
-        <li class="card">{{ 'nearby.none' | t }}</li>
+        <li class="card">{{ (data.loaded() ? 'nearby.none' : 'common.loading') | t }}</li>
       }
     </ol>
     <app-request-map class="nearby-map" [requests]="results()" />

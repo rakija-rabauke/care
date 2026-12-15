@@ -1,22 +1,38 @@
-import {Injectable, computed, inject, signal} from '@angular/core';
-import { CARED_PERSONS, CONVERSATIONS, CaredPerson, Conversation, HELPERS, HelpRequest, HelpType, Helper, REQUESTS, Role, TODAY, USERS, UserProfile } from './mock-data';
-import {BadgeGroup, HOUR_BASE_MILESTONES, VISIT_BASE_MILESTONES, buildBadgeGroup, durationHours} from './badges';
+import {HttpClient} from '@angular/common/http';
+import {Injectable, computed, effect, inject, signal, untracked} from '@angular/core';
+import {firstValueFrom} from 'rxjs';
+import { CONVERSATIONS, CaredPerson, Conversation, HelpRequest, HelpType, NearbyRequest, Role, TODAY, UserProfile } from './mock-data';
+import {BadgeGroup, HOUR_BASE_MILESTONES, VISIT_BASE_MILESTONES, buildBadgeGroup} from './badges';
 import {HELP_TYPES} from './help-types';
 import {Auth} from './auth';
 import {initials, messageTime, toIso} from './format';
 import {I18n} from './i18n/i18n';
+import {poll} from './polling';
 import {Support} from './support';
 
-const VOLUNTEER_ID = 'isabella';
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const TEAM_CONVERSATION = 'team';
-/** Map position for requests of persons without coordinates */
-const DEFAULT_AREA: [number, number] = [48.3115, 14.2865];
+/** Largest radius of the filter on the page with the requests nearby */
+const MAX_RADIUS_KM = 5;
 
-const byDate = (a: HelpRequest, b: HelpRequest) => (a.date + a.start).localeCompare(b.date + b.start);
+interface Stats {
+  points: number;
+  visits: Record<HelpType, number>;
+  hours: number;
+}
+const NO_STATS: Stats = {points: 0, visits: {company: 0, escort: 0, everyday: 0}, hours: 0};
+
+/** Answer of /api/nearby */
+type NearbyDto = Omit<NearbyRequest, 'date' | 'start' | 'end' | 'status' | 'area'> & {
+  startsAt: string;
+  endsAt: string;
+  lat: number;
+  lng: number;
+};
 
 @Injectable({providedIn: 'root'})
 export class Data {
+  private readonly http = inject(HttpClient);
   private readonly auth = inject(Auth);
   private readonly i18n = inject(I18n);
   private readonly support = inject(Support);
@@ -34,15 +50,24 @@ export class Data {
       initials: initials(fullName),
       email: me?.email ?? '',
       phone: '', // not returned by /api/me yet
-      district: ''
+      district: '',
+      points: this.stats().points,
+      visits: this.volunteerStats().totalVisits
     };
   });
 
-  private readonly caredPersons = signal<CaredPerson[]>(structuredClone(CARED_PERSONS));
-  readonly caresFor = computed(() => (this.role() === 'relative' ? this.caredPersons() : []));
-
-  readonly helpers: Helper[] = HELPERS;
-  readonly requests = signal<HelpRequest[]>(structuredClone(REQUESTS));
+  /** Admins and organisations have no requests */
+  private readonly userId = computed(() => {
+    const user = this.auth.user();
+    return user && user.role !== 'organisation' && user.role !== 'admin' ? user.id : null;
+  });
+  private loads = 0;
+  /** False until the data of the user has been loaded for the first time */
+  readonly loaded = signal(false);
+  readonly caresFor = signal<CaredPerson[]>([]);
+  readonly requests = signal<HelpRequest[]>([]);
+  private readonly nearby = signal<NearbyRequest[]>([]);
+  private readonly stats = signal<Stats>(NO_STATS);
   private readonly mockConversations = signal<Conversation[]>(structuredClone(CONVERSATIONS));
   private readonly teamConversation = computed<Conversation>(() => {
     const messages = this.support.messages();
@@ -65,59 +90,31 @@ export class Data {
   });
 
   readonly conversations = computed(() =>
-    this.auth.isOrganisation() ? [this.teamConversation()] : [...this.mockConversations(), this.teamConversation()],
+    this.auth.user()?.email === 'james.s@beispiel.at' ? [...this.mockConversations(), this.teamConversation()] : [this.teamConversation()],
   );
   readonly ratedVisits = signal<number[]>([]);
 
-  private readonly requestsOfUser = computed(() => {
-    const role = this.role();
-    return this.requests()
-      .filter((r) =>
-        role === 'relative' ? r.ownedByMe : role === 'volunteer' ? r.helperId === VOLUNTEER_ID : r.forPerson === 'Maria',
-      )
-      .sort(byDate);
-  });
-
-  readonly visitsOfUser = computed(() => this.requestsOfUser().filter((r) => r.status !== 'cancelled'));
-  readonly cancelledRequests = computed(() => this.requestsOfUser().filter((r) => r.status === 'cancelled'));
+  readonly visitsOfUser = computed(() => this.requests().filter((r) => r.status !== 'cancelled'));
+  readonly cancelledRequests = computed(() => this.requests().filter((r) => r.status === 'cancelled'));
 
   readonly upcoming = computed(() => this.visitsOfUser().filter((r) => r.status !== 'done' && r.date >= TODAY));
 
   /** Requests nearby that still need a volunteer, urgent ones first */
   readonly openNearby = computed(() =>
-    this.requests()
-      .filter((r) => r.helperId === null && (r.status === 'open' || r.status === 'urgent') && r.date >= TODAY)
-      .sort((a, b) => Number(b.status === 'urgent') - Number(a.status === 'urgent') || byDate(a, b)),
+    [...this.nearby()].sort((a, b) => Number(b.status === 'urgent') - Number(a.status === 'urgent')),
   );
 
   readonly unreadMessages = computed(() => this.conversations().reduce((sum, c) => sum + c.unread, 0));
 
   readonly volunteerStats = computed(() => {
-    const volunteer = USERS.volunteer;
-    const counts: Record<HelpType, number> = {
-      company: volunteer.baselineVisits?.company ?? 0,
-      escort: volunteer.baselineVisits?.escort ?? 0,
-      everyday: volunteer.baselineVisits?.everyday ?? 0,
-    };
-    let hours = volunteer.baselineHours ?? 0;
-
-    const doneRequests = this.requests().filter(
-      (r) => r.helperId === VOLUNTEER_ID && r.status === 'done',
-    );
-
-    for (const r of doneRequests) {
-      counts[r.type] += 1;
-      hours += durationHours(r.start, r.end);
-    }
-
-    const totalVisits = counts['company'] + counts['escort'] + counts['everyday'];
-    const roundedHours = Math.round(hours * 10) / 10;
+    const {visits: counts, hours} = this.stats();
+    const totalVisits = counts.company + counts.escort + counts.everyday;
 
     const groups: BadgeGroup[] = [
       ...HELP_TYPES.map((type) =>
         buildBadgeGroup(type, counts[type], VISIT_BASE_MILESTONES, 50),
       ),
-      buildBadgeGroup('hours', roundedHours, HOUR_BASE_MILESTONES, 500, 'h'),
+      buildBadgeGroup('hours', hours, HOUR_BASE_MILESTONES, 500, 'h'),
     ];
 
     const latestUnlocked = groups
@@ -128,87 +125,70 @@ export class Data {
       })
       .filter((item): item is NonNullable<typeof item> => item !== null);
 
-    return {counts, totalVisits, hours: roundedHours, groups, latestUnlocked};
+    return {counts, totalVisits, hours, groups, latestUnlocked};
   });
 
-  addCaredPerson(person: Omit<CaredPerson, 'id' | 'area'>): void {
-    this.caredPersons.update((list) => [...list, {...person, id: Math.max(0, ...list.map((p) => p.id)) + 1}]);
+  constructor() {
+    effect(() => {
+      this.userId();
+      untracked(() => this.reset());
+    });
+    poll(this.userId, () => void this.load());
   }
 
-  createRequest(
-    input: Pick<HelpRequest, 'type' | 'title' | 'date' | 'start' | 'end' | 'note' | 'destination'> & {
-      person: CaredPerson
-    },
-  ): number {
-    const id = Math.max(...this.requests().map((r) => r.id)) + 1;
-    const {person, ...request} = input;
-    this.requests.update((list) => [
-      ...list,
-      {
-        ...request,
-        id,
-        forPerson: person.name,
-        requester: this.user().fullName,
-        district: person.district,
-        distanceKm: 0,
-        address: person.address,
-        helperId: null,
-        status: 'open',
-        ownedByMe: true,
-        invited: [],
-        area: person.area ?? DEFAULT_AREA,
-        createdAt: nowIso(),
-      },
-    ]);
+  // The actions reject with the HttpErrorResponse if the backend refuses them.
+
+  async addCaredPerson(person: Omit<CaredPerson, 'id'>): Promise<void> {
+    await firstValueFrom(this.http.post('/api/cared-persons', person));
+    await this.load();
+  }
+
+  async createRequest(
+    input: Pick<HelpRequest, 'caredPersonId' | 'type' | 'title' | 'date' | 'start' | 'end' | 'note' | 'destination'>,
+  ): Promise<number> {
+    const {id} = await firstValueFrom(this.http.post<HelpRequest>('/api/requests', input));
+    await this.load();
     return id;
   }
 
-  invite(requestId: number, helperId: string): void {
-    this.updateRequest(requestId, (r) => ({...r, invited: [...new Set([...r.invited, helperId])]}));
+  async invite(requestId: number, helperId: number): Promise<void> {
+    await firstValueFrom(this.http.put(`/api/requests/${requestId}/invitations/${helperId}`, null));
+    await this.load();
   }
 
   /** The volunteer accepts a request */
-  accept(requestId: number): void {
-    this.updateRequest(requestId, (r) => ({...r, helperId: VOLUNTEER_ID, status: 'confirmed'}));
+  async accept(requestId: number): Promise<void> {
+    await firstValueFrom(this.http.post(`/api/nearby/${requestId}/accept`, null));
+    await this.load();
   }
 
   /** Relatives can withdraw a request until the day of the visit, also if somebody has accepted it. */
   canCancel(request: HelpRequest): boolean {
     return (
-      this.role() === 'relative' &&
-      request.ownedByMe &&
-      request.status !== 'done' &&
-      request.status !== 'cancelled' &&
-      request.date >= TODAY
+      this.role() === 'relative' && request.status !== 'done' && request.status !== 'cancelled' && request.date >= TODAY
     );
   }
 
-  cancel(requestId: number): void {
-    this.updateRequest(requestId, (r) => (this.canCancel(r) ? {...r, status: 'cancelled'} : r));
+  async cancel(requestId: number): Promise<void> {
+    await firstValueFrom(this.http.post(`/api/requests/${requestId}/cancel`, null));
+    await this.load();
   }
 
   /** Volunteers can cancel an accepted visit until 24 hours before it starts. */
   canWithdraw(request: HelpRequest): boolean {
-    const now = new Date(`${TODAY}T${nowIso().slice(11)}`);
     const start = new Date(`${request.date}T${request.start}`);
-    return (
-      this.role() === 'volunteer' &&
-      this.isMyVisit(request) &&
-      request.status === 'confirmed' &&
-      start.getTime() - now.getTime() >= DAY_MS
-    );
+    return this.isMyVisit(request) && request.status === 'confirmed' && start.getTime() - Date.now() >= DAY_MS;
   }
 
   /** The request is open again, so that somebody else can accept it */
-  withdraw(requestId: number): void {
-    this.updateRequest(requestId, (r) =>
-      this.canWithdraw(r) ? {...r, helperId: null, status: 'open', invited: r.invited.filter((id) => id !== VOLUNTEER_ID)} : r,
-    );
+  async withdraw(requestId: number): Promise<void> {
+    await firstValueFrom(this.http.delete(`/api/nearby/${requestId}/accept`));
+    await this.load();
   }
 
   /** True if the request was accepted by the logged-in volunteer */
   isMyVisit(request: HelpRequest): boolean {
-    return request.helperId === VOLUNTEER_ID;
+    return !!request.helper && request.helper.id === this.auth.user()?.id;
   }
 
   rate(requestId: number): void {
@@ -218,7 +198,7 @@ export class Data {
   /** A past visit with a volunteer that has not been rated yet. */
   canRate(request: HelpRequest): boolean {
     return (
-      this.role() !== 'self' && request.status !== 'cancelled' && request.helperId !== null && request.date <= TODAY && !this.ratedVisits().includes(request.id)
+      this.role() !== 'self' && request.status !== 'cancelled' && request.helper !== null && request.date <= TODAY && !this.ratedVisits().includes(request.id)
     );
   }
 
@@ -251,18 +231,54 @@ export class Data {
     this.mockConversations.update((list) => list.map((c) => (c.id === conversationId && c.unread ? {...c, unread: 0} : c)));
   }
 
-  helper(id: string | null): Helper | undefined {
-    return this.helpers.find((h) => h.id === id);
+  private async load(): Promise<void> {
+    const run = ++this.loads;
+    const role = this.role();
+    const get = <T>(url: string) => firstValueFrom(this.http.get<T>(url));
+    try {
+      const [requests, persons, nearby, stats] = await Promise.all([
+        get<HelpRequest[]>('/api/requests'),
+        role === 'relative' ? get<CaredPerson[]>('/api/cared-persons') : [],
+        role === 'volunteer' && this.auth.user()?.approved ? get<NearbyDto[]>(`/api/nearby?radiusKm=${MAX_RADIUS_KM}`) : [],
+        role === 'volunteer' ? get<Stats>('/api/me/stats') : NO_STATS,
+      ]);
+      // a newer load or another login has replaced this one
+      if (run !== this.loads) return;
+      this.requests.set(requests);
+      this.caresFor.set(persons);
+      this.nearby.set(nearby.map(toNearby));
+      this.stats.set(stats);
+      this.loaded.set(true);
+    } catch {
+      // keep the last state, the next poll tries again
+    }
   }
 
-  private updateRequest(id: number, change: (r: HelpRequest) => HelpRequest): void {
-    this.requests.update((list) => list.map((r) => (r.id === id ? {...change(r), updatedAt: nowIso()} : r)));
+  private reset(): void {
+    this.loads++;
+    this.loaded.set(false);
+    this.requests.set([]);
+    this.caresFor.set([]);
+    this.nearby.set([]);
+    this.stats.set(NO_STATS);
   }
 }
 
-/** Local date-time without seconds */
-function nowIso(): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+function toNearby({startsAt, endsAt, lat, lng, ...request}: NearbyDto): NearbyRequest {
+  const [date, start] = viennaTime(startsAt);
+  return {
+    ...request,
+    date,
+    start,
+    end: viennaTime(endsAt)[1],
+    status: new Date(startsAt).getTime() - Date.now() < DAY_MS ? 'urgent' : 'open',
+    area: [lat, lng],
+  };
+}
+
+/** Date and time in Austria, e.g. ['2026-12-17', '17:00']. The Swedish format is the same as ISO. */
+function viennaTime(instant: string): string[] {
+  return new Date(instant)
+    .toLocaleString('sv-SE', {timeZone: 'Europe/Vienna', dateStyle: 'short', timeStyle: 'short'})
+    .split(' ');
 }

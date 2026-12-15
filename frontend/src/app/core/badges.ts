@@ -60,10 +60,3 @@ export function buildBadgeGroup(
 
   return { category, current, badges };
 }
-
-export function durationHours(start: string, end: string): number {
-  const [sh, sm] = start.split(':').map(Number);
-  const [eh, em] = end.split(':').map(Number);
-  const mins = eh * 60 + em - (sh * 60 + sm);
-  return mins > 0 ? Math.round((mins / 60) * 10) / 10 : 0;
-}

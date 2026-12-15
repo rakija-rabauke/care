@@ -9,14 +9,14 @@ All backend functions for the whole frontend, compared with the backend as of De
 
 | Area | Backend | Frontend now |
 |---|---|---|
-| [Register, login, logout, own account](#roles-and-accounts) | change | real backend, mock for the missing parts |
+| [Register, login, logout, own account](#roles-and-accounts) | change | real backend, mock for admins and organisations |
 | [Profile and notifications](#profile-and-notifications) | change / new | partly empty, settings only in the browser |
-| [Cared persons](#cared-persons) | new (tables exist) | example data in the code |
-| [Requests and visits](#requests-and-visits) | change | example data in the code |
-| [Requests nearby](#requests-nearby-volunteer) | change | example data in the code |
-| [Helpers](#helpers) | new (tables exist) | example data in the code |
+| [Cared persons](#cared-persons) | exists | real backend |
+| [Requests and visits](#requests-and-visits) | exists (without `rated`) | real backend |
+| [Requests nearby](#requests-nearby-volunteer) | exists | real backend |
+| [Helpers](#helpers) | exists (without ratings) | real backend |
 | [Ratings](#ratings) | new | nothing is saved |
-| [Points and badges](#points-and-badges-volunteer) | new | example data in the code |
+| [Points and badges](#points-and-badges-volunteer) | exists | real backend |
 | [Messages between users](#messages-between-users) | new | example data in the code |
 | [Contact form](#contact-form) | new | nothing is sent |
 | [Admin](#admin-admin) | new | mock backend |
@@ -28,7 +28,7 @@ All backend functions for the whole frontend, compared with the backend as of De
 What "Frontend now" means for the switch to the real backend:
 
 - **Mock backend:** the frontend already sends these requests, and `src/app/core/mock-backend/` answers them in the browser. When the backend has them, delete that folder and remove `mockBackendInterceptor` from `src/app/app.config.ts`. Pages and services stay as they are. This also works step by step: take single areas out of `MOCKED` in `mock-backend.ts`. Login and accounts (roles, approval, blocking) should move together.
-- **Example data in the code:** `src/app/core/data.ts` uses `src/app/core/mock-data.ts` and sends no requests yet. The frontend team has to connect it. For *new* endpoints in these areas, the addresses and fields below are a proposal and can still be changed together.
+- **Example data in the code:** `src/app/core/data.ts` uses the conversations in `src/app/core/mock-data.ts` and sends no requests for them yet. The addresses and fields below are a proposal and can still be changed together.
 
 ## Conventions
 
@@ -111,15 +111,15 @@ A visit is a request that a volunteer has accepted. Used for the start page, the
 
 | Request | Who | Body | Answer | Backend |
 |---|---|---|---|---|
-| `GET /api/requests` | `relative`, `self`, `volunteer` | | `[Request]`, earliest first, including past ones | change |
-| `GET /api/requests/{id}` | same | | `Request`; `404` if it does not exist or the user may not see it | new |
-| `POST /api/requests` | `relative` | `{caredPersonId, type, title, note, destination?, date, start, end}` | `201` with `Request`; `400` if invalid, `403` for somebody else's cared person | change (only the answer) |
-| `PUT /api/requests/{id}/invitations/{helperId}` | `relative` | | empty, also if already invited; `409` if the request is no longer open | new |
-| `POST /api/requests/{id}/cancel` | `relative` | | empty; `403` for somebody else's request, `409` if the visit is over or the request is already cancelled | new |
+| `GET /api/requests` | `relative`, `self`, `volunteer` | | `[Request]`, earliest first, including past ones | exists |
+| `GET /api/requests/{id}` | same | | `Request`; `404` if it does not exist or the user may not see it | exists |
+| `POST /api/requests` | `relative` | `{caredPersonId, type, title, note, destination?, date, start, end}` | `201` with `Request`; `400` if invalid, `403` for somebody else's cared person | exists |
+| `PUT /api/requests/{id}/invitations/{helperId}` | `relative` | | empty, also if already invited; `409` if the request is no longer open | exists |
+| `POST /api/requests/{id}/cancel` | `relative` | | empty; `403` for somebody else's request, `409` if the visit is over or the request is already cancelled | exists |
 
-Who sees what in `GET /api/requests`: a `relative` gets the requests for their cared persons, `self` the requests for themselves, and a `volunteer` the ones they have accepted. The current backend already does this.
+Who sees what in `GET /api/requests`: a `relative` gets the requests for their cared persons, `self` the requests for themselves, and a `volunteer` the ones they have accepted.
 
-Fields that are missing in the current `RequestDto`:
+Some fields in detail:
 
 | Field | Meaning |
 |---|---|
@@ -127,14 +127,14 @@ Fields that are missing in the current `RequestDto`:
 | `requester` | `{id, name}` of the person who created the request; the id is needed to write to them |
 | `helper` | `{id, name}` of the volunteer, instead of `helperId`. Cards and the start page show the name, so this saves one request per card. |
 | `invited` | ids of the invited volunteers; an empty list for everybody except the relatives |
-| `rated` | `true` if the logged-in user has already rated this visit |
+| `rated` | still missing: `true` if the logged-in user has already rated this visit |
 | `distanceKm` | only for volunteers, otherwise `null` |
-| `createdAt`, `updatedAt` | shown on the cards; the columns already exist |
+| `createdAt`, `updatedAt` | shown on the cards |
 
-`status` is `open`, `urgent` (open and starts in less than 24 hours), `confirmed`, `done` or `cancelled`. Two things to change:
+`status` is `open`, `urgent` (open and starts in less than 24 hours), `confirmed`, `done` or `cancelled`.
 
-- The relatives also need their `cancelled` requests, because the frontend lists them separately. Please leave them out for `self` and `volunteer`.
-- An open request in the past currently gets `urgent`. It should be `open`; the frontend then lists it under past requests.
+- Only relatives get `cancelled` requests, because the frontend lists them separately.
+- An open request in the past is `open`; the frontend then lists it under past requests.
 
 **Address:** `address` is only for the family and for the volunteer who has accepted. Everybody else gets `null`. The pages promise this to the users.
 
@@ -146,36 +146,37 @@ The backend also cancels or reopens requests by itself when an account is blocke
 
 | Request | Body | Answer | Backend |
 |---|---|---|---|
-| `GET /api/nearby?radiusKm=2` | | list of open requests; `403` if not approved | change |
-| `GET /api/requests/{id}` | | `Request` without `address`, with `distanceKm`; also for open requests the volunteer has not accepted | new |
+| `GET /api/nearby?radiusKm=2` | | list of open requests; `403` if not approved | exists |
+| `GET /api/requests/{id}` | | `Request` without `address`, with `distanceKm`; also for open requests the volunteer has not accepted | exists |
 | `POST /api/nearby/{id}/accept` | | empty; `409` if somebody else was faster, `403` if not approved | exists |
-| `DELETE /api/nearby/{id}/accept` | | empty; cancels the own visit. `403` if it is not the own visit, `409` if it starts in less than 24 hours | new |
+| `DELETE /api/nearby/{id}/accept` | | empty; cancels the own visit. `403` if it is not the own visit, `409` if it starts in less than 24 hours | exists |
 
-- The current answer of `GET /api/nearby` is `{id, type, title, startsAt, endsAt, forPerson, district, distanceKm, lat, lng}`. `createdAt` and `updatedAt` are missing.
+- The answer of `GET /api/nearby` is `{id, type, title, startsAt, endsAt, forPerson, district, distanceKm, lat, lng, createdAt, updatedAt?}`.
 - The page offers 1, 2 and 5 km. Type and period are filtered in the frontend.
 - `lat` and `lng` must stay the approximate area, never the exact address.
 - After the volunteer cancels, the request is `open` again without a volunteer, and an invitation for this person is removed.
 - After accepting, the frontend loads `GET /api/requests/{id}` and shows the address.
-- After accepting, the backend has to inform the family. The pages promise this to both sides ("We will send you a message as soon as someone accepts").
+- After accepting, the page of the family changes within 10 seconds. An e-mail or text message is still missing, although the pages promise one ("We will send you a message as soon as someone accepts").
 
-**Approval:** at the moment `/api/nearby` checks the dates in `volunteer_profile`, but nothing in the backend creates this profile or sets the dates, so every new volunteer gets `403`. The approval by an admin has to open `/api/nearby` too. See also [open questions](#open-questions).
+**Approval:** at the moment `/api/nearby` checks the dates in `volunteer_profile`, but nothing in the backend creates this profile or sets the dates, so every new volunteer gets `403` and `approved: false`. Only the demo accounts (see README) have a profile. The approval by an admin has to open `/api/nearby` too. See also [open questions](#open-questions).
 
 ## Helpers
 
 For `relative`: suggestions for a request and the public profile of a volunteer.
 
-`HelperSummary`: `{id, name, rating?, reviewCount, distanceKm, district}`
+`HelperSummary`: `{id, name, rating?, reviewCount, distanceKm?, district}`
 
 `Helper`: `HelperSummary` plus `{about, types, availability, reviews}`
 
+- `rating`, `reviewCount` and `reviews` are still missing, they come with the [ratings](#ratings)
 - `rating`: average with one decimal, `null` without reviews
-- `distanceKm`: for suggestions from the cared person of the request, in the profile from the nearest cared person of the user
+- `distanceKm`: for suggestions from the cared person of the request, in the profile from the nearest cared person of the user (`null` without one)
 - `availability`: `{"mo": ["morning", "evening"], "tu": [], ...}` with the keys `mo` to `su` and the values `morning`, `afternoon`, `evening`
 - `reviews`: `[{author, date, stars, text}]`, newest first, only public ones
 
 | Request | Answer |
 |---|---|
-| `GET /api/requests/{id}/suggestions` | `[HelperSummary]` who offer this type of help, nearest first; `403` for somebody else's request |
+| `GET /api/requests/{id}/suggestions` | `[HelperSummary]` within 2 km who offer this type of help, nearest first; `403` for somebody else's request |
 | `GET /api/helpers/{id}` | `Helper`; `404` if there is no such volunteer |
 
 Only approved volunteers who are not blocked may appear. The pages show every helper as checked.
@@ -255,7 +256,7 @@ When an account is blocked, the backend automatically cancels all its visits and
 - **Together:** blocking and changing the requests belong in one transaction, so that no visit with a blocked person stays confirmed.
 - **Unblocking** does not bring cancelled requests or visits back.
 
-The mock backend does not do this, because the requests are still example data in the code.
+This is still missing: accounts can only be blocked in the mock backend, which does not change the requests in the real backend.
 
 ## Support chat
 
@@ -318,7 +319,6 @@ An organisation confirms that a volunteer has completed a training. It finds the
 What the functions above need in addition to the current tables:
 
 - `app_user`: role `admin` (the check only allows the other four), approved, blocked
-- Invitations for requests
 - Ratings
 - Messages between users and messages with the team, both with a read status
 - FAQs and trainings with last editor and date

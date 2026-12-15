@@ -15,12 +15,6 @@ describe('Messages', () => {
     return (f.nativeElement as HTMLElement).querySelector('#conversation')!;
   };
 
-  it('links the name of a helper to the profile', async () => {
-    const link = (await heading('thomas')).querySelector('a');
-    expect(link?.textContent).toBe('Thomas K.');
-    expect(link?.getAttribute('href')).toBe('/helpers/thomas');
-  });
-
   it('does not link the team, which has no profile', async () => {
     const h1 = await heading('team');
     expect(h1.textContent).toContain('C.A.R.E. Team');

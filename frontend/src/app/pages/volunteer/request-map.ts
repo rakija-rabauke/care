@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import type { LayerGroup, Map as LeafletMap } from 'leaflet';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
-import { HelpRequest } from '../../core/mock-data';
+import { NearbyRequest } from '../../core/mock-data';
 
 /**
  * OpenStreetMap with Leaflet.
@@ -52,7 +52,7 @@ import { HelpRequest } from '../../core/mock-data';
 })
 export class RequestMap implements OnDestroy {
   private readonly i18n = inject(I18n);
-  readonly requests = input.required<HelpRequest[]>();
+  readonly requests = input.required<NearbyRequest[]>();
   private readonly element = viewChild.required<ElementRef<HTMLElement>>('map');
   private map?: LeafletMap;
   private layer?: LayerGroup;

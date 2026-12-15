@@ -1,52 +1,63 @@
-import { signal } from '@angular/core';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { Auth } from '../core/auth';
-import { Data } from '../core/data';
+import { Router } from '@angular/router';
+import { answerLoad, inDays, loginAs, request, settle } from '../core/data.testing';
 import { Calendar } from './calendar/calendar';
 import { CaredPersons } from './profile/cared-persons';
 import { NewRequest } from './requests/new-request';
 import { Start } from './start/start';
 
 describe('Several cared persons per relative', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
-  });
+  let http: HttpTestingController;
+  const requests = [
+    request({ id: 1, date: inDays(0) }),
+    request({ id: 2, date: inDays(0), caredPersonId: 2, forPerson: 'Josef' }),
+  ];
+
+  beforeEach(() => (http = loginAs('relative')));
 
   const el = (f: ComponentFixture<unknown>) => f.nativeElement as HTMLElement;
   const click = async (f: ComponentFixture<unknown>, selector: string) => {
     el(f).querySelector<HTMLElement>(selector)!.click();
-    await f.whenStable();
+    await settle();
+  };
+  const fill = (f: ComponentFixture<unknown>, id: string, value: string, event = 'input') => {
+    const field = el(f).querySelector<HTMLInputElement>(id)!;
+    field.value = value;
+    field.dispatchEvent(new Event(event));
   };
 
   it('adds a person in the profile, but only with complete data', async () => {
-    const data = TestBed.inject(Data);
-    const before = data.caresFor().length;
     const f = TestBed.createComponent(CaredPersons);
-    await f.whenStable();
+    await answerLoad(http, []);
     await click(f, '#person-add');
     await click(f, 'button[type=submit]');
     expect(el(f).querySelectorAll('.field__error').length).toBe(4);
-    expect(data.caresFor().length).toBe(before);
 
-    const fill = (id: string, value: string, event: string) => {
-      const field = el(f).querySelector<HTMLInputElement>(id)!;
-      field.value = value;
-      field.dispatchEvent(new Event(event));
-    };
-    fill('#person-name', 'Rosa', 'input');
-    fill('#person-relation', 'neighbour', 'change');
-    fill('#person-address', 'Testweg 1, 4020 Linz', 'input');
-    fill('#person-district', 'Linz-Mitte', 'input');
+    fill(f, '#person-name', 'Rosa');
+    fill(f, '#person-relation', 'neighbour', 'change');
+    fill(f, '#person-address', 'Gibt es nicht 1');
+    fill(f, '#person-district', 'Linz-Mitte');
+    const url = { method: 'POST', url: '/api/cared-persons' };
     await click(f, 'button[type=submit]');
-    expect(data.caresFor().at(-1)).toMatchObject({ name: 'Rosa', relation: 'neighbour', district: 'Linz-Mitte' });
-    expect(el(f).querySelector('ul')?.textContent).toContain('Rosa');
+    http.expectOne(url).flush(null, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    expect(el(f).querySelector('[role=alert]')?.textContent).toContain('Adresse wurde nicht gefunden');
+
+    fill(f, '#person-address', 'Testweg 1, 4020 Linz');
+    await click(f, 'button[type=submit]');
+    const sent = http.expectOne(url);
+    expect(sent.request.body).toEqual({ name: 'Rosa', relation: 'neighbour', address: 'Testweg 1, 4020 Linz', district: 'Linz-Mitte' });
+    sent.flush({});
+    await answerLoad(http, []);
+    expect(el(f).querySelector('form')).toBeNull();
+    expect(el(f).querySelector('.verified')?.textContent).toContain('Rosa wurde hinzugefügt');
   });
 
-  it('requires choosing a person for a new request', async () => {
+  it('creates a request for the chosen person', async () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const f = TestBed.createComponent(NewRequest);
-    await f.whenStable();
+    await answerLoad(http, []);
     await click(f, '#field-type');
     await click(f, '.actions .btn--primary');
     expect(el(f).querySelector('#field-person-error')).toBeTruthy();
@@ -54,18 +65,34 @@ describe('Several cared persons per relative', () => {
     el(f).querySelectorAll<HTMLInputElement>('input[name=person]')[1].click();
     await click(f, '.actions .btn--primary');
     expect(el(f).querySelector('.notice')?.textContent).toContain('Wiener Straße 48');
-  });
 
-  it('creates the request with the data of the chosen person', () => {
-    const data = TestBed.inject(Data);
-    const person = data.caresFor()[1];
-    const id = data.createRequest({ type: 'company', title: 'Test', date: '2026-12-20', start: '10:00', end: '11:00', note: '', person });
-    expect(data.request(id)).toMatchObject({ forPerson: 'Josef', address: person.address, district: person.district });
+    fill(f, '#field-title', 'Schach');
+    fill(f, '#field-date', inDays(3));
+    fill(f, '#field-start', '9:00');
+    fill(f, '#field-end', '10:00');
+    await click(f, '.actions .btn--primary');
+    await click(f, '.actions .btn--primary');
+    const url = { method: 'POST', url: '/api/requests' };
+    const sent = http.expectOne(url);
+    expect(sent.request.body).toEqual({
+      caredPersonId: 2, type: 'company', title: 'Schach', date: inDays(3), start: '09:00', end: '10:00', note: '', destination: null,
+    });
+    // invalid input leads back to step 2
+    sent.flush(null, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    expect(el(f).querySelector('#field-title')).toBeTruthy();
+    expect(el(f).querySelector('[role=alert]')).toBeTruthy();
+
+    await click(f, '.actions .btn--primary');
+    await click(f, '.actions .btn--primary');
+    http.expectOne(url).flush({ id: 5 });
+    await answerLoad(http, []);
+    expect(navigate).toHaveBeenCalledWith(['/requests', 5], { queryParams: { sent: 1 } });
   });
 
   it('filters the calendar by person in list and month view', async () => {
     const f = TestBed.createComponent(Calendar);
-    await f.whenStable();
+    await answerLoad(http, requests);
     const chips = () => [...el(f).querySelectorAll<HTMLElement>('.chip')];
     expect(chips().map((c) => c.textContent?.trim())).toEqual(['Alle', 'Eva', 'Josef']);
 
@@ -84,16 +111,16 @@ describe('Several cared persons per relative', () => {
   });
 
   it('shows no person filter to volunteers', async () => {
-    const user = signal({ id: 1, email: 'v@b.at', role: 'volunteer', fullName: 'Vera V.' });
-    TestBed.overrideProvider(Auth, { useValue: { user } });
+    TestBed.resetTestingModule();
+    http = loginAs('volunteer');
     const f = TestBed.createComponent(Calendar);
-    await f.whenStable();
+    await answerLoad(http, requests);
     expect(el(f).querySelector('.chip')).toBeNull();
   });
 
   it('names all persons on the start page', async () => {
     const f = TestBed.createComponent(Start);
-    await f.whenStable();
+    await answerLoad(http, requests);
     expect(el(f).querySelector('#next-visits')?.textContent).toContain('Eva und Josef');
     expect(el(f).querySelector('app-visit-card')?.textContent).toContain('Für Eva');
   });

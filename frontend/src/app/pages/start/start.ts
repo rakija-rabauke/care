@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth';
 import { Data } from '../../core/data';
-import { dateLong, nameList } from '../../core/format';
+import { dateLong, initials, nameList } from '../../core/format';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
-import { TODAY } from '../../core/mock-data';
+import { TODAY, UserRef } from '../../core/mock-data';
 import { Icon } from '../../shared/icon/icon';
 import { LogoutButton } from '../../shared/logout-button/logout-button';
 import { VisitCard } from '../../shared/visit-card/visit-card';
@@ -34,8 +34,10 @@ export class Start {
   protected readonly todayVisit = computed(() => this.data.upcoming().find((v) => v.date === TODAY));
   protected readonly laterVisit = computed(() => this.data.upcoming().find((v) => v.date > TODAY));
 
-  protected helperFirstName(id: string | null): string {
-    return this.data.helper(id)?.name.split(' ')[0] ?? '';
+  protected readonly initials = initials;
+
+  protected firstName(helper: UserRef | null): string {
+    return helper?.name.split(' ')[0] ?? '';
   }
 
   protected dayName(iso: string): string {

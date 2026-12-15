@@ -115,7 +115,7 @@ export class VisitCard {
   protected readonly asVolunteer = computed(() => this.data.role() === 'volunteer');
   /** Relatives who care for several persons need to see whom the visit is for */
   protected readonly showPerson = computed(() => this.data.caresFor().length > 1);
-  protected readonly helperName = computed(() => this.data.helper(this.visit().helperId)?.name ?? null);
+  protected readonly helperName = computed(() => this.visit().helper?.name ?? null);
   protected readonly day = computed(() => Number(this.visit().date.slice(8)));
   protected readonly weekday = computed(() => weekdayShort(this.visit().date, this.i18n.locale()));
   protected readonly date = computed(() => dateLong(this.visit().date, this.i18n.locale()));

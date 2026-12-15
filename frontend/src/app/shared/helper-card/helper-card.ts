@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { initials } from '../../core/format';
 import { TranslatePipe } from '../../core/i18n/i18n';
-import { Helper } from '../../core/mock-data';
+import { HelperSummary } from '../../core/mock-data';
 import { Icon } from '../icon/icon';
 
 @Component({
@@ -10,19 +11,15 @@ import { Icon } from '../icon/icon';
   template: `
     <article class="card stack stack--s helper">
       <div class="helper__head">
-        <span class="avatar" aria-hidden="true">{{ helper().initials }}</span>
+        <span class="avatar" aria-hidden="true">{{ initials(helper().name) }}</span>
         <div class="stack stack--s helper__name">
           <h3>{{ helper().name }}</h3>
           <span class="verified"><app-icon name="shield" [size]="20" />{{ 'common.verified' | t }}</span>
         </div>
       </div>
       <p class="meta caption">
-        <app-icon name="star" [size]="20" />
-        {{ 'common.rating' | t: { rating: helper().rating.toLocaleString(locale()), count: helper().reviewCount } }}
-      </p>
-      <p class="meta caption">
         <app-icon name="pin" [size]="20" />
-        {{ 'common.distance' | t: { km: helper().distanceKm.toLocaleString(locale()), district: helper().district } }}
+        {{ 'common.distance' | t: { km: helper().distanceKm?.toLocaleString(locale()) ?? '', district: helper().district } }}
       </p>
       <div class="helper__actions"><ng-content /></div>
     </article>
@@ -50,7 +47,8 @@ import { Icon } from '../icon/icon';
 })
 
 export class HelperCard {
-  readonly helper = input.required<Helper>();
+  readonly helper = input.required<HelperSummary>();
   readonly locale = input('de-AT');
+  protected readonly initials = initials;
 }
 

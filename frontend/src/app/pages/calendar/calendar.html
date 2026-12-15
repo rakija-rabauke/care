@@ -84,8 +84,8 @@
                     @if (day.iso === today) { <span class="caption"><strong>{{ 'calendar.today' | t }}</strong></span> }
                   </span>
                   @for (v of day.visits; track v.id) {
-                    <a class="cal-event" [class.is-open]="v.helperId === null" [routerLink]="link(v)">
-                      <app-icon [name]="v.helperId === null ? 'clock' : 'check'" [size]="16" />
+                    <a class="cal-event" [class.is-open]="v.helper === null" [routerLink]="link(v)">
+                      <app-icon [name]="v.helper === null ? 'clock' : 'check'" [size]="16" />
                       <span><strong>{{ v.start }}</strong> {{ v.title }}@if (data.caresFor().length > 1) { ({{ 'visit.for' | t: { name: v.forPerson } }})}</span>
                     </a>
                   }
