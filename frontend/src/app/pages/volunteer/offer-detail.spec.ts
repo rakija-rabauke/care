@@ -125,11 +125,13 @@ describe('OfferDetail', () => {
 
     it('filters by distance, also further away than 5 km', async () => {
       const { titles, choose } = await list(none);
+      // the start page counts the same requests as the default filter (2 km)
+      expect(titles()).toHaveLength(4);
+      expect(TestBed.inject(Data).nearbyCount()).toBe(4);
       await choose('radius', '5');
       expect(titles()).toHaveLength(5);
       await choose('radius', 'over');
       expect(titles()).toEqual(['Weit weg']);
-      expect(TestBed.inject(Data).nearbyCount()).toBe(5);
     });
 
     it('filters by the time of day of the start', async () => {

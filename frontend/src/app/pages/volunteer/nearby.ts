@@ -1,7 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Data, NEARBY_KM } from '../../core/data';
+import { Data, DEFAULT_RADIUS_KM, NEARBY_KM } from '../../core/data';
 import { dayPartOf, toDate, weekdayOf } from '../../core/format';
 import { HELP_TYPES } from '../../core/help-types';
 import { TranslatePipe } from '../../core/i18n/i18n';
@@ -15,7 +15,7 @@ type When = 'all' | 'today' | 'week';
 type Time = 'all' | DayPart;
 /** Kilometres as text like the values of the select, or everything that is further away */
 type Radius = '1' | '2' | '5' | 'over';
-const DEFAULT_RADIUS: Radius = '2';
+const DEFAULT_RADIUS = String(DEFAULT_RADIUS_KM) as Radius;
 
 /** Requests nearby for volunteers with filters for radius, type, time and the own availability */
 @Component({

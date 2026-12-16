@@ -15,6 +15,8 @@ export const TEAM_CONVERSATION = 'team';
 /** Everything the backend offers, the page with the requests nearby filters it */
 const MAX_RADIUS_KM = 50;
 export const NEARBY_KM = 5;
+/** Default radius of the page with the requests nearby, the start page counts the same requests */
+export const DEFAULT_RADIUS_KM = 2;
 
 interface Stats {
   points: number;
@@ -139,7 +141,7 @@ export class Data {
     [...this.nearby()].sort((a, b) => Number(b.status === 'urgent') - Number(a.status === 'urgent')),
   );
 
-  readonly nearbyCount = computed(() => this.nearby().filter((r) => r.distanceKm <= NEARBY_KM).length);
+  readonly nearbyCount = computed(() => this.nearby().filter((r) => r.distanceKm <= DEFAULT_RADIUS_KM).length);
 
   readonly unreadMessages = computed(() => this.conversations().reduce((sum, c) => sum + c.unread, 0));
 
