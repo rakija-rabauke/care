@@ -70,7 +70,7 @@ public class AppUser {
     }
 
     public boolean isApproved() {
-        return approvedAt != null;
+        return !needsApproval(role) || approvedAt != null;
     }
 
     public boolean isBlocked() {
