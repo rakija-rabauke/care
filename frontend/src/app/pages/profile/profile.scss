@@ -1,0 +1,17 @@
+@use '../../../styles/tokens' as *;
+
+// Volunteers: the long form fills the right column, all other cards are on the left.
+// With one column, the form stays between the two groups of cards.
+.grid--volunteer {
+  @include tablet {
+    grid-template-rows: auto 1fr;
+
+    > .stack {
+      grid-column: 1;
+    }
+    > app-volunteer-profile {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+  }
+}

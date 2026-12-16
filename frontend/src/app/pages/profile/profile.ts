@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth';
 import { Data } from '../../core/data';
@@ -13,9 +14,10 @@ import { MilestoneBadge } from '../../shared/milestone-badge/milestone-badge';
 
 @Component({
   selector: 'app-profile',
-  imports: [RouterLink, CaredPersons, VolunteerProfileForm, Icon, LogoutButton, ToggleSwitch, TranslatePipe, MilestoneBadge],
+  imports: [NgTemplateOutlet, RouterLink, CaredPersons, VolunteerProfileForm, Icon, LogoutButton, ToggleSwitch, TranslatePipe, MilestoneBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.html',
+  styleUrl: './profile.scss',
 })
 export class Profile {
   protected readonly auth = inject(Auth);
@@ -30,6 +32,11 @@ export class Profile {
     { value: 'xlarge', key: 'profile.sizeXLarge', px: '1.25rem' },
   ];
   protected readonly downloadStatus = signal('');
+  /** These roles have only the personal data card on the left, so the account card fills that column. */
+  protected readonly accountCardLeft = computed(() => {
+    const role = this.auth.user()?.role;
+    return role === 'admin' || role === 'self';
+  });
 
   protected setNotification(key: keyof Notifications, value: boolean): void {
     this.settings.notifications.update((n) => ({ ...n, [key]: value }));

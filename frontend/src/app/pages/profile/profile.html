@@ -1,7 +1,7 @@
 <div class="container page stack">
   <h1 class="display" tabindex="-1">{{ 'page.profile' | t }}</h1>
 
-  <div class="grid">
+  <div class="grid" [class.grid--volunteer]="data.role() === 'volunteer'">
     <div class="stack">
       <section class="card stack stack--s" aria-labelledby="my-data">
         <div class="meta">
@@ -53,9 +53,16 @@
             <p class="meta"><app-icon name="clock" [size]="20" />{{ (auth.user()?.hasProfile ? 'start.notApproved' : 'start.noProfile') | t }}</p>
           }
         </section>
-        <app-volunteer-profile />
+      }
+
+      @if (accountCardLeft()) {
+        <ng-container [ngTemplateOutlet]="accountCard" />
       }
     </div>
+
+    @if (data.role() === 'volunteer') {
+      <app-volunteer-profile />
+    }
 
     <div class="stack">
       <section class="card stack stack--s" aria-labelledby="display">
@@ -81,14 +88,21 @@
         <app-toggle-switch [label]="'profile.emailMessages' | t" [checked]="settings.notifications().emailMessages" (checkedChange)="setNotification('emailMessages', $event)" />
       </section>
 
-      <section class="card stack stack--s" aria-labelledby="account">
-        <h2 id="account">{{ 'profile.privacy' | t }}</h2>
-        <button type="button" class="link link-button start-self" (click)="download()"><app-icon name="download" [size]="22" />{{ 'profile.download' | t }}</button>
-        <p role="status" class="verified">{{ downloadStatus() }}</p>
-        <a routerLink="/privacy" class="link">{{ 'footer.privacy' | t }}</a>
-        <a routerLink="/contact" class="link"><app-icon name="trash" [size]="22" />{{ 'profile.delete' | t }}</a>
-        <app-logout-button />
-      </section>
+      @if (!accountCardLeft()) {
+        <ng-container [ngTemplateOutlet]="accountCard" />
+      }
     </div>
   </div>
 </div>
+
+<!-- Shown in the left or right column, see accountCardLeft -->
+<ng-template #accountCard>
+  <section class="card stack stack--s" aria-labelledby="account">
+    <h2 id="account">{{ 'profile.privacy' | t }}</h2>
+    <button type="button" class="link link-button start-self" (click)="download()"><app-icon name="download" [size]="22" />{{ 'profile.download' | t }}</button>
+    <p role="status" class="verified">{{ downloadStatus() }}</p>
+    <a routerLink="/privacy" class="link">{{ 'footer.privacy' | t }}</a>
+    <a routerLink="/contact" class="link"><app-icon name="trash" [size]="22" />{{ 'profile.delete' | t }}</a>
+    <app-logout-button />
+  </section>
+</ng-template>
