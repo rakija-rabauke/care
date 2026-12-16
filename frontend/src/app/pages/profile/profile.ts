@@ -35,7 +35,7 @@ export class Profile {
   /** These roles have only the personal data card on the left, so the account card fills that column. */
   protected readonly accountCardLeft = computed(() => {
     const role = this.auth.user()?.role;
-    return role === 'admin' || role === 'self';
+    return role === 'admin' || role === 'self' || role === 'organisation';
   });
 
   protected setNotification(key: keyof Notifications, value: boolean): void {
