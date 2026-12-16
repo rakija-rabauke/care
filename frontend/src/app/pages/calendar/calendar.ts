@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Data } from '../../core/data';
 import { dateLong, monthYear, nameList, toDate, toIso } from '../../core/format';
@@ -18,7 +19,7 @@ interface Day {
 
 @Component({
   selector: 'app-calendar',
-  imports: [RouterLink, Icon, VisitCard, TranslatePipe],
+  imports: [NgTemplateOutlet, RouterLink, Icon, VisitCard, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './calendar.html',
   styleUrl: './calendar.scss',

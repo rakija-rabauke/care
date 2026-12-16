@@ -27,8 +27,8 @@
   --fs-h2: 1.375rem; // 22 px
   --fs-h3: 1.25rem; // 20 px
   --fs-body-l: 1.25rem; // 20 px
-  --fs-body: 1.125rem; // 18 px – minimum for body text
-  --fs-caption: 1rem; // 16 px – never smaller
+  --fs-body: max(1.125rem, 16px); // 18 px – never below 16 px, otherwise iOS zooms into form fields
+  --fs-caption: 1rem; // 16 px (14 px with the “small” setting)
   --lh-body: 1.5;
 
   // Spacing & shapes
@@ -44,7 +44,7 @@
   --radius-m: 0.75rem;
   --radius-l: 1rem;
   --radius-pill: 999px;
-  --target-min: 3rem; // 48 px touch target
+  --target-min: max(3rem, 44px); // 48 px touch target, never below 44 px
   --container: 75rem; // 1200 px
   --container-narrow: 55rem; // 880 px for forms
 }

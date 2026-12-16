@@ -45,27 +45,7 @@
   }
 
   @if (view() === 'list') {
-    @for (d of days(); track d.iso) {
-      <section class="stack stack--s" [attr.aria-labelledby]="'day-' + d.iso">
-        <h3 [id]="'day-' + d.iso">
-          {{ d.label }}
-          @if (d.iso === today) { <span class="tag">{{ 'calendar.today' | t }}</span> }
-        </h3>
-        <ul class="list-reset grid">
-          @for (v of d.visits; track v.id) {
-            <li>
-              <app-visit-card [visit]="v" [link]="link(v)">
-                @if (data.canRate(v)) {
-                  <a class="link" [routerLink]="['/rate', v.id]"><app-icon name="star" [size]="20" />{{ 'requests.rate' | t }}</a>
-                }
-              </app-visit-card>
-            </li>
-          }
-        </ul>
-      </section>
-    } @empty {
-      <p class="card text-muted">{{ person() ? ('calendar.emptyFor' | t: { person: person()!.name }) : ((simple() ? 'calendar.noUpcoming' : 'calendar.empty') | t) }}</p>
-    }
+    <ng-container [ngTemplateOutlet]="dayList" />
   } @else {
     <div class="cal-scroll">
       <table class="cal-table">
@@ -73,7 +53,7 @@
         <thead>
           <tr>
             @for (w of weekdays(); track w) {
-              <th scope="col">{{ w }}</th>
+              <th scope="col"><span class="cal-full">{{ w }}</span><span class="cal-short" aria-hidden="true">{{ w.slice(0, 2) }}</span></th>
             }
           </tr>
         </thead>
@@ -85,12 +65,12 @@
                   <span class="cal-day">
                     <span aria-hidden="true">{{ day.day }}</span>
                     <span class="sr-only">{{ dayLabel(day.iso) }}</span>
-                    @if (day.iso === today) { <span class="caption"><strong>{{ 'calendar.today' | t }}</strong></span> }
+                    @if (day.iso === today) { <span class="caption cal-full"><strong>{{ 'calendar.today' | t }}</strong></span> }
                   </span>
                   @for (v of day.visits; track v.id) {
                     <a class="cal-event" [class.is-open]="v.helper === null" [routerLink]="link(v)">
                       <app-icon [name]="v.helper === null ? 'clock' : 'check'" [size]="16" />
-                      <span><strong>{{ v.start }}</strong> {{ v.title }}@if (data.caresFor().length > 1) { ({{ 'visit.for' | t: { name: v.forPerson } }})}</span>
+                      <span class="cal-full"><strong>{{ v.start }}</strong> {{ v.title }}@if (data.caresFor().length > 1) { ({{ 'visit.for' | t: { name: v.forPerson } }})}</span>
                     </a>
                   }
                 </td>
@@ -104,5 +84,33 @@
       <li class="meta"><app-icon name="check" [size]="18" />{{ 'status.confirmed' | t }}</li>
       <li class="meta"><app-icon name="clock" [size]="18" />{{ 'status.open' | t }}</li>
     </ul>
+    <!-- Small screens: the table only shows symbols, the details follow below -->
+    <div class="cal-details stack">
+      <ng-container [ngTemplateOutlet]="dayList" />
+    </div>
   }
 </div>
+
+<ng-template #dayList>
+  @for (d of days(); track d.iso) {
+    <section class="stack stack--s" [attr.aria-labelledby]="'day-' + d.iso">
+      <h3 [id]="'day-' + d.iso">
+        {{ d.label }}
+        @if (d.iso === today) { <span class="tag">{{ 'calendar.today' | t }}</span> }
+      </h3>
+      <ul class="list-reset grid">
+        @for (v of d.visits; track v.id) {
+          <li>
+            <app-visit-card [visit]="v" [link]="link(v)">
+              @if (data.canRate(v)) {
+                <a class="link" [routerLink]="['/rate', v.id]"><app-icon name="star" [size]="20" />{{ 'requests.rate' | t }}</a>
+              }
+            </app-visit-card>
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    <p class="card text-muted">{{ person() ? ('calendar.emptyFor' | t: { person: person()!.name }) : ((simple() ? 'calendar.noUpcoming' : 'calendar.empty') | t) }}</p>
+  }
+</ng-template>

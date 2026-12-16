@@ -23,7 +23,8 @@ export class Profile {
   protected readonly settings = inject(Settings);
   private readonly i18n = inject(I18n);
 
-  protected readonly sizes: { value: FontSize; key: 'profile.sizeNormal' | 'profile.sizeLarge' | 'profile.sizeXLarge'; px: string }[] = [
+  protected readonly sizes: { value: FontSize; key: 'profile.sizeSmall' | 'profile.sizeNormal' | 'profile.sizeLarge' | 'profile.sizeXLarge'; px: string }[] = [
+    { value: 'small', key: 'profile.sizeSmall', px: 'max(0.875rem, 14px)' },
     { value: 'normal', key: 'profile.sizeNormal', px: '1rem' },
     { value: 'large', key: 'profile.sizeLarge', px: '1.125rem' },
     { value: 'xlarge', key: 'profile.sizeXLarge', px: '1.25rem' },

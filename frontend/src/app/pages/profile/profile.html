@@ -62,7 +62,7 @@
         <h2 id="display">{{ 'profile.display' | t }}</h2>
         <fieldset>
           <legend>{{ 'profile.fontSize' | t }}</legend>
-          <div class="segmented">
+          <div class="segmented segmented--grid">
             @for (s of sizes; track s.value) {
               <label [style.font-size]="s.px">
                 <input type="radio" class="sr-only" name="font-size" [checked]="settings.fontSize() === s.value" (change)="settings.fontSize.set(s.value)" />

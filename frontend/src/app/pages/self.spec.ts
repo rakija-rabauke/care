@@ -62,7 +62,7 @@ describe('Person with dementia', () => {
     const f = TestBed.createComponent(Profile);
     await f.whenStable();
     const el = f.nativeElement as HTMLElement;
-    el.querySelectorAll<HTMLInputElement>('input[name=font-size]')[2].click();
+    el.querySelectorAll<HTMLInputElement>('input[name=font-size]')[3].click();
     expect(TestBed.inject(Settings).fontSize()).toBe('xlarge');
   });
 });
