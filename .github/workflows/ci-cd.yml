@@ -19,14 +19,9 @@ jobs:
           java-version: 21,
           cache: gradle
         }
-      - name: Pull test database image
-        run: |
-          for i in 1 2 3; do
-            docker pull postgis/postgis:17-3.5 && exit 0
-            sleep $((i * 10))
-          done
-          exit 1
       - run: ./gradlew build
+        env:
+          TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX: mirror.gcr.io/
 
   frontend:
     runs-on: ubuntu-latest
