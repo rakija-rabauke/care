@@ -25,7 +25,7 @@ All backend functions for the whole frontend, compared with the backend as of De
 | [Group activities](#group-activities) | new | mock backend |
 | [Training certificates](#training-certificates) | new | mock backend |
 
-**Mock backend:** the frontend already sends these requests, and `src/app/core/mock-backend/` answers them in the browser. When the backend has them, delete that folder and remove `mockBackendInterceptor` from `src/app/app.config.ts`. Pages and services stay as they are. This also works step by step: take single areas out of `MOCKED` in `mock-backend.ts`. All accounts, approval, blocking and chats already use the real backend. The mock only keeps copies of the accounts it has seen, to connect them with activities and certificates.
+**Mock backend:** the frontend already sends these requests, and `src/app/core/mock-backend/` answers them in the browser. When the backend has them, delete that folder and remove `mockBackendInterceptor` from `src/app/app.config.ts`. Pages and services stay as they are. This also works step by step: take single areas out of `MOCKED` in `mock-backend.ts`. All accounts, approval, blocking and chats already use the real backend. The mock only keeps copies of the accounts it has seen, to connect them with activities and certificates. It therefore cannot check whether an unknown address belongs to a volunteer, and confirms the training anyway.
 
 ## Conventions
 

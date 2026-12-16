@@ -63,6 +63,19 @@ describe('MockBackend', () => {
     expect(await users).toMatchObject([{ id: 4, certificates: [] }, { id: 8, certificates: [{ title: 'Demenz verstehen' }] }]);
   });
 
+  it('confirms trainings of volunteers that were never seen in this browser', async () => {
+    const confirm = (email: string) => post('/api/organisation/certificates', { email, title: 'Erste Hilfe', completedOn: '2026-12-01' });
+    await login(ADMIN);
+    await login(ORG);
+    await confirm('Neu@b.at');
+    await expect(confirm(ADMIN.email)).rejects.toMatchObject({ status: 404 });
+
+    await login(ADMIN);
+    const users = get('/api/admin/users');
+    real.expectOne('/api/admin/users').flush([{ ...ADMIN, id: 20, email: 'neu@b.at', role: 'volunteer', blocked: false, certificates: [] }]);
+    expect(await users).toMatchObject([{ certificates: [{ title: 'Erste Hilfe' }] }]);
+  });
+
   it('hides the activities of blocked organisations', async () => {
     await login(ORG);
     await login(ADMIN);

@@ -66,7 +66,7 @@ export class MockBackend {
         const users = event.body as AdminUser[];
         this.remember(users);
         return event.clone({
-          body: users.map((u) => ({ ...u, certificates: this.state.certificates.filter((c) => c.email === u.email) })),
+          body: users.map((u) => ({ ...u, certificates: this.state.certificates.filter((c) => c.email.toLowerCase() === u.email.toLowerCase()) })),
         });
       }),
     );
@@ -143,12 +143,13 @@ export class MockBackend {
       return this.edit('DELETE', this.state.certificates, id);
     }
     const input = req.body as CertificateInput;
+    // accounts that were never seen in this browser are unknown here, but may exist in the backend
     const volunteer = this.accountByEmail(input.email);
-    if (volunteer?.role !== 'volunteer') return this.fail(404);
+    if (volunteer && volunteer.role !== 'volunteer') return this.fail(404);
     return this.edit('POST', this.state.certificates, undefined, {
       ...input,
-      email: volunteer.email,
-      volunteer: volunteer.fullName,
+      email: volunteer?.email ?? input.email,
+      volunteer: volunteer?.fullName ?? input.email,
       organisation: me.fullName,
       organisationId: me.id,
     });
