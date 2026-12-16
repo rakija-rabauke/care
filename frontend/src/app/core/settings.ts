@@ -1,6 +1,6 @@
 import { DOCUMENT, Injectable, effect, inject, signal } from '@angular/core';
 
-export type FontSize = 'normal' | 'large' | 'xlarge';
+export type FontSize = 'small' | 'normal' | 'large' | 'xlarge';
 
 export interface Notifications {
   emailReminder: boolean;
@@ -15,7 +15,7 @@ interface StoredSettings {
 }
 
 const KEY = 'care-settings';
-const ROOT_FONT_SIZE: Record<FontSize, string> = { normal: '100%', large: '112.5%', xlarge: '125%' };
+const ROOT_FONT_SIZE: Record<FontSize, string> = { small: '87.5%', normal: '100%', large: '112.5%', xlarge: '125%' };
 const DEFAULTS: StoredSettings = {
   fontSize: 'normal',
   highContrast: false,

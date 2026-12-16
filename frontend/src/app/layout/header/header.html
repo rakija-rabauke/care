@@ -51,7 +51,7 @@
 
     <div class="header__actions">
       <app-language-switch class="only-desktop" />
-      <a class="header__pill" [class.only-desktop]="formExit()" routerLink="/help" routerLinkActive="is-active" ariaCurrentWhenActive="page">
+      <a class="header__pill only-desktop" routerLink="/help" routerLinkActive="is-active" ariaCurrentWhenActive="page">
         <app-icon name="help" [size]="22" />{{ 'nav.help' | t }}
       </a>
       @if (formExit(); as exit) {

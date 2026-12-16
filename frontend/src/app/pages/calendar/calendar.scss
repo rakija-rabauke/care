@@ -17,11 +17,15 @@
   text-align: center;
 }
 .cal-nav__btn {
-  min-width: 3.5rem;
-  padding-inline: var(--space-3);
+  min-width: 48px; // only an arrow on small screens
+  padding-inline: 0;
+  @include tablet {
+    padding-inline: var(--space-3);
+  }
   text-transform: capitalize;
 }
 .cal-scroll {
+  position: relative; // keeps the .sr-only texts inside, otherwise they widen the whole page
   overflow-x: auto;
 }
 .cal-table {
@@ -96,5 +100,55 @@
   display: none;
   @include tablet {
     display: inline;
+  }
+}
+
+.cal-short {
+  display: none;
+}
+
+// ----- Small screens: all seven days fit, visits are shown as symbols -----
+.cal-details {
+  display: none;
+}
+@media (max-width: 56rem) {
+  .cal-details {
+    display: flex;
+  }
+  .cal-short {
+    display: inline;
+  }
+  // only for screen readers
+  .cal-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .cal-table {
+    min-width: 0;
+    th {
+      padding: var(--space-2) 0;
+      text-align: center;
+    }
+    td {
+      height: 4rem;
+      padding: var(--space-1) 0.1875rem;
+    }
+  }
+  .cal-day {
+    justify-content: center;
+  }
+  .cal-event {
+    justify-content: center;
+    align-items: center;
+    min-height: max(1.75rem, 28px);
+    margin-top: var(--space-1);
+    padding: 0;
+    app-icon {
+      margin-top: 0;
+    }
   }
 }
