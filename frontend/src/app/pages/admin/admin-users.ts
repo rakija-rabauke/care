@@ -6,12 +6,13 @@ import { initials } from '../../core/format';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/translations';
 import { CAN_CHAT } from '../../core/support';
+import { ConfirmButton } from '../../shared/confirm-button/confirm-button';
 import { Icon } from '../../shared/icon/icon';
 import { TextField } from '../../shared/text-field/text-field';
 
 @Component({
   selector: 'app-admin-users',
-  imports: [RouterLink, Icon, TextField, TranslatePipe],
+  imports: [RouterLink, ConfirmButton, Icon, TextField, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-users.html',
   styleUrl: './admin.scss',
@@ -94,6 +95,10 @@ export class AdminUsers {
     return this.run(u, () => this.admin.setBlocked(u.id, blocked), blocked ? 'admin.blockedDone' : 'admin.unblockedDone');
   }
 
+  protected delete(u: AdminUser): Promise<void> {
+    return this.run(u, () => this.admin.delete(u.id), 'admin.deletedDone');
+  }
+
   private async run(u: AdminUser, action: () => Promise<void>, done: TranslationKey): Promise<void> {
     if (this.pending()) return;
     this.pending.set(true);
@@ -111,6 +116,7 @@ export class AdminUsers {
   }
 
   private focus(id: string): void {
-    setTimeout(() => this.document.getElementById(id)?.focus());
+    // after deleting, the card with the buttons is gone
+    setTimeout(() => (this.document.getElementById(id) ?? this.document.querySelector('h1'))?.focus());
   }
 }

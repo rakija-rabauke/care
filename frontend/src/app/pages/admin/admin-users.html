@@ -44,7 +44,7 @@
           @default { {{ 'admin.count' | t: { count: users().length } }} }
         }
       </p>
-    } @else if (!users().length) {
+    } @else if (!users().length && !status()) {
       <p>{{ 'admin.userNotFound' | t }}</p>
     }
     <ul class="list-reset stack stack--s">
@@ -99,6 +99,9 @@
               <button type="button" class="btn btn--secondary" [id]="'toggle-' + u.id" [disabled]="pending()" (click)="u.blocked ? setBlocked(u, false) : ask(u)">
                 {{ (u.blocked ? 'admin.unblock' : 'admin.block') | t }}<span class="sr-only">: {{ u.fullName }}</span>
               </button>
+              @if (u.blocked) {
+                <app-confirm-button [question]="'admin.deleteConfirm' | t: { name: u.fullName }" [name]="u.fullName" [disabled]="pending()" (confirmed)="delete(u)" />
+              }
             </div>
           }
         </li>

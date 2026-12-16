@@ -36,6 +36,15 @@ public interface HelpRequestRepository extends JpaRepository<HelpRequest, Long> 
     @Query(nativeQuery = true, value = "delete from request_invitation where volunteer_id = :volunteerId")
     void deleteInvitations(Long volunteerId);
 
+    /** Also deletes requests for persons nobody else cares for */
+    @Modifying(flushAutomatically = true)
+    @Query(nativeQuery = true, value = """
+        delete from help_request r
+        where r.created_by = :userId or r.volunteer_id = :userId or (
+            exists (select 1 from caregiver c where c.cared_person_id = r.cared_person_id and c.user_id = :userId)
+            and not exists (select 1 from caregiver c where c.cared_person_id = r.cared_person_id and c.user_id <> :userId))""")
+    void deleteByUser(Long userId);
+
     List<HelpRequest> findByVolunteerIdAndStatusAndEndsAtBefore(Long volunteerId, RequestStatus status, Instant before);
 
     @Query(nativeQuery = true, value = """

@@ -65,6 +65,14 @@ public class AdminService {
         find(id).unblock();
     }
 
+    /** Only blocked accounts, so nobody is still waiting for this person. */
+    public void delete(Long id) {
+        AppUser user = find(id);
+        if (!user.isBlocked()) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        requests.deleteAll(id);
+        users.delete(user);
+    }
+
     private AppUser find(Long id) {
         return users.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }

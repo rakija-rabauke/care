@@ -11,5 +11,5 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     @Query("select count(u) > 0 from AppUser u where u.id = :id and u.role = 'volunteer' and u.approvedAt is not null and u.blocked = false")
     boolean isActiveVolunteer(Long id);
 
-    boolean existsByIdAndBlockedTrue(Long id);
+    boolean existsByIdAndBlockedFalse(Long id);
 }

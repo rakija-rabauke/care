@@ -39,7 +39,7 @@ public class DemoData implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         if (password.isBlank()) return;
-        if (users.findByEmail("james.s@beispiel.at").isEmpty()) createFamiliesAndVolunteers();
+        if (users.count() == 0) createFamiliesAndVolunteers();
         // separate checks, because databases from before already have the other accounts
         if (admin && users.findByEmail("admin@beispiel.at").isEmpty()) {
             accounts.create("admin@beispiel.at", password, Role.admin, "C.A.R.E. Team");
@@ -51,9 +51,10 @@ public class DemoData implements ApplicationRunner {
         if (users.findByEmail("neu@beispiel.at").isEmpty()) {
             accounts.create("neu@beispiel.at", password, Role.organisation, "Neue Organisation");
         }
+        AppUser james = users.findByEmail("james.s@beispiel.at").orElse(null);
+        if (james == null) return; // deleted by an admin, the rest belongs to him
         if (users.findByEmail("eva@beispiel.at").isEmpty()) {
             Long eva = accounts.create("eva@beispiel.at", password, Role.self, "Eva").getId();
-            AppUser james = users.findByEmail("james.s@beispiel.at").orElseThrow();
             james.setPhone("0732 000000");
             persons.findEntitiesByCaregiver(james.getId()).stream()
                     .filter(p -> p.getName().equals("Eva")).findFirst().ifPresent(p -> p.connect(eva));

@@ -11,6 +11,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
+/** Ends the sessions of blocked and deleted users */
 public class BlockedUserFilter extends OncePerRequestFilter {
     private final AppUserRepository users;
 
@@ -21,7 +22,7 @@ public class BlockedUserFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         var auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof CurrentUser me && users.existsByIdAndBlockedTrue(me.id())) {
+        if (auth != null && auth.getPrincipal() instanceof CurrentUser me && !users.existsByIdAndBlockedFalse(me.id())) {
             HttpSession session = request.getSession(false);
             if (session != null) session.invalidate();
             SecurityContextHolder.clearContext();

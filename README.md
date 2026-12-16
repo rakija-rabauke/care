@@ -66,7 +66,7 @@ Created once on the first start, with example requests around that day. The pass
 
 | E-mail | Role |
 |---|---|
-| `admin@beispiel.at` | admin, approves volunteers and organisations and blocks accounts (only locally, see `CARE_DEMO_ADMIN`) |
+| `admin@beispiel.at` | admin, approves volunteers and organisations, blocks and deletes accounts (only locally, see `CARE_DEMO_ADMIN`) |
 | `james.s@beispiel.at` | relative, cares for Eva and Josef |
 | `eva@beispiel.at` | person with dementia, connected to James |
 | `anna.f@beispiel.at`, `walter.b@beispiel.at` | relatives |

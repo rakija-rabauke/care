@@ -141,6 +141,15 @@ public class RequestService {
         requests.deleteInvitations(userId);
     }
 
+    /** Everything the database does not delete together with the account: requests, visits, ratings and persons */
+    @Transactional
+    public void deleteAll(Long userId) {
+        ratings.deleteByAuthor(userId);
+        requests.deleteByUser(userId);
+        persons.deleteWithoutOtherCaregiver(userId);
+        persons.disconnect(userId);
+    }
+
     private List<RequestDto> toDtos(List<HelpRequest> list, CurrentUser me, boolean showAddress) {
         Set<Long> userIds = list.stream().flatMap(r -> Stream.of(r.getCreatedBy(), r.getVolunteerId()))
                 .filter(Objects::nonNull).collect(Collectors.toSet());

@@ -112,6 +112,24 @@ describe('Admin area', () => {
     expect(button(f, 'Entsperren')).toBeTruthy();
   });
 
+  it('deletes an account only after blocking and confirmation', async () => {
+    await loginAs('admin');
+    const f = TestBed.createComponent(AdminUsers);
+    http.expectOne('/api/admin/users').flush([ANNA, { ...VERA, blocked: true }]);
+    await settle(f);
+    expect([...el(f).querySelectorAll('button')].filter((b) => b.textContent?.trim().startsWith('Löschen')).length).toBe(1);
+
+    button(f, 'Löschen').click();
+    await settle(f);
+    expect(el(f).textContent).toContain('Vera Vogel endgültig löschen?');
+    http.expectNone('/api/admin/users/3');
+    button(f, 'Ja, löschen').click();
+    http.expectOne({ method: 'DELETE', url: '/api/admin/users/3' }).flush(null, NO_CONTENT);
+    await settle(f);
+    expect(el(f).querySelector('[role=status]')?.textContent).toContain('Vera Vogel wurde gelöscht');
+    expect(el(f).querySelectorAll('.admin-row').length).toBe(1);
+  });
+
   it('approves a volunteer and shows the confirmed training', async () => {
     await loginAs('admin');
     const f = TestBed.createComponent(AdminUsers);

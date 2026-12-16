@@ -47,7 +47,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AdminTests {
     private static final String PASSWORD = "test1234";
     private static final String PETER = "peter.w@beispiel.at", LISA = "lisa.h@beispiel.at", MARKUS = "markus.b@beispiel.at";
-    private static final String ISABELLA = "isabella.m@beispiel.at";
+    private static final String ISABELLA = "isabella.m@beispiel.at", JAMES = "james.s@beispiel.at", EVA = "eva@beispiel.at";
 
     @Autowired
     private MockMvc mvc;
@@ -118,6 +118,7 @@ class AdminTests {
         asAdmin(put("/api/admin/users/999999/approval")).andExpect(status().isNotFound());
         asAdmin(put("/api/admin/users/999999/block")).andExpect(status().isNotFound());
         asAdmin(delete("/api/admin/users/999999/block")).andExpect(status().isNotFound());
+        asAdmin(delete("/api/admin/users/999999")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -208,6 +209,69 @@ class AdminTests {
         asAdmin(delete("/api/admin/users/" + id(PETER) + "/block")).andExpect(status().isNoContent());
 
         as(PETER, get("/api/requests/" + request)).andExpect(jsonPath("$.status").value("cancelled"));
+    }
+
+    // ---------- deleting ----------
+
+    @Test
+    void onlyBlockedAccountsCanBeDeleted() throws Exception {
+        long id = register("a@b.at", "relative");
+        MockHttpSession session = login("a@b.at", 204);
+        asAdmin(delete("/api/admin/users/" + id)).andExpect(status().isConflict());
+
+        blockAndDelete(id);
+
+        asAdmin(get("/api/admin/users")).andExpect(jsonPath("$[?(@.id == %d)]".formatted(id), empty()));
+        mvc.perform(get("/api/me").session(session)).andExpect(status().isUnauthorized());
+        login("a@b.at", 401);
+        register("a@b.at", "relative");
+    }
+
+    @Test
+    void onlyAdminsCanDelete() throws Exception {
+        as(PETER, delete("/api/admin/users/" + id(LISA))).andExpect(status().isForbidden());
+    }
+
+    /** James has visits, ratings, messages and Eva, who has her own account */
+    @Test
+    void deletingAFamilyDeletesItsPersonsAndVisits() throws Exception {
+        long james = id(JAMES);
+        blockAndDelete(james);
+
+        assertEquals(0, count("select count(*) from help_request where created_by = " + james));
+        assertEquals(0, count("select count(*) from cared_person p where not exists (select 1 from caregiver c where c.cared_person_id = p.id)"));
+        as(EVA, get("/api/me")).andExpect(status().isOk()).andExpect(jsonPath("$.familyContact").value(nullValue()));
+        as(EVA, get("/api/requests")).andExpect(jsonPath("$", empty()));
+        as(ISABELLA, get("/api/conversations")).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.userId == %d)]".formatted(james), empty()));
+        as(ISABELLA, get("/api/requests")).andExpect(status().isOk());
+    }
+
+    @Test
+    void deletingAVolunteerKeepsTheFamily() throws Exception {
+        long isabella = id(ISABELLA);
+        blockAndDelete(isabella);
+
+        assertEquals(0, count("select count(*) from help_request where volunteer_id = " + isabella));
+        as(JAMES, get("/api/requests")).andExpect(status().isOk());
+        as(JAMES, get("/api/cared-persons")).andExpect(jsonPath("$[*].name", hasItem("Eva")));
+    }
+
+    @Test
+    void deletingTheAccountOfAPersonKeepsThePerson() throws Exception {
+        long visits = count("select count(*) from help_request");
+        blockAndDelete(id(EVA));
+
+        as(JAMES, get("/api/cared-persons")).andExpect(jsonPath("$[?(@.name == 'Eva')].accountEmail", hasItem(nullValue())));
+        assertEquals(visits, count("select count(*) from help_request"));
+    }
+
+    private void blockAndDelete(long id) throws Exception {
+        asAdmin(put("/api/admin/users/" + id + "/block")).andExpect(status().isNoContent());
+        asAdmin(delete("/api/admin/users/" + id)).andExpect(status().isNoContent());
+    }
+
+    private long count(String sql) {
+        return ((Number) em.createNativeQuery(sql).getSingleResult()).longValue();
     }
 
     private ResultActions asAdmin(MockHttpServletRequestBuilder request) throws Exception {

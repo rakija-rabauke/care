@@ -39,4 +39,9 @@ public class AdminController {
         admin.unblock(id);
     }
 
+    @DeleteMapping("/users/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable Long id) {
+        admin.delete(id);
+    }
 }

@@ -56,6 +56,13 @@ export class Admin {
     this.users.update((list) => list?.map((u) => (u.id === id ? { ...u, blocked } : u)) ?? null);
   }
 
+  /** Only works for blocked accounts */
+  async delete(id: number): Promise<void> {
+    await firstValueFrom(this.http.delete(`/api/admin/users/${id}`));
+    this.users.update((list) => list?.filter((u) => u.id !== id) ?? null);
+    this.conversations.update((list) => list.filter((c) => c.userId !== id));
+  }
+
   async approve(id: number): Promise<void> {
     await firstValueFrom(this.http.put(`/api/admin/users/${id}/approval`, null));
     this.users.update((list) => list?.map((u) => (u.id === id ? { ...u, approved: true } : u)) ?? null);

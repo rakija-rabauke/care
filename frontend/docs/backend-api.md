@@ -261,7 +261,7 @@ Nobody can write to a blocked account. The frontend asks for new messages every 
 
 `topic` is `question`, `problem`, `data` or `other`. The form is public and also works without a login, so it needs protection against spam (for example a limit per IP address). The page promises an answer by e-mail within 2 working days, so the message has to reach the team, for example by e-mail.
 
-"Change my data", "Delete account" and "Forgot password?" only link to this form. They need no endpoints of their own at the moment.
+"Change my data", "Delete account" and "Forgot password?" only link to this form. They need no endpoints of their own at the moment; an admin can [delete the account](#deleting-an-account).
 
 ## Admin (`admin`)
 
@@ -271,6 +271,7 @@ Nobody can write to a blocked account. The frontend asks for new messages every 
 | `PUT /api/admin/users/{id}/approval` | | empty; `400` if the role needs no approval, `409` if the volunteer has no profile yet |
 | `PUT /api/admin/users/{id}/block` | | empty; `400` for the own account; also cancels or reopens requests, see below |
 | `DELETE /api/admin/users/{id}/block` | | empty |
+| `DELETE /api/admin/users/{id}` | | empty; `404` if unknown, `409` if the account is not blocked, see below |
 | `DELETE /api/admin/activities/{id}` | | empty; still missing, comes with [group activities](#group-activities) |
 
 ### Blocking an account
@@ -283,6 +284,15 @@ When an account is blocked, the backend automatically cancels all its visits and
 - **Invitations:** if a blocked volunteer was only invited, the invitation is removed and the request stays open.
 - **Together:** blocking and changing the requests belong in one transaction, so that no visit with a blocked person stays confirmed.
 - **Unblocking** does not bring cancelled requests or visits back.
+
+### Deleting an account
+
+Only blocked accounts can be deleted, so open requests are already released. It cannot be undone, and the e-mail address can be registered again. Everything happens in one transaction:
+
+- **Always:** the account, its messages (also the support chat), its ratings, its volunteer profile and all requests and visits it has created or accepted. They also disappear for the other side, including ratings, reports and points.
+- **Family:** cared persons without another caregiver are deleted too. If such a person has an own account (`self`), the account stays and can be connected again.
+- **Account of a cared person (`self`):** the person and the visits stay with the family.
+- **Open sessions** of the account end, as after blocking.
 
 `certificates` is always an empty list until [training certificates](#training-certificates) exist.
 

@@ -60,6 +60,7 @@ export class MockBackend {
           const account = this.state.accounts.find((a) => a.id === Number(id));
           if (account && action === 'approval') account.approved = true;
           if (account && action === 'block') account.blocked = req.method === 'PUT';
+          if (account && !action) this.forget(account);
           this.save();
           return event;
         }
@@ -91,6 +92,13 @@ export class MockBackend {
       ...users.map(({ id, email, role, fullName, approved, blocked }) => ({ id, email, role, fullName, approved, blocked })),
     ];
     this.save();
+  }
+
+  /** Also the entries, so that a new account with the same e-mail address does not get them */
+  private forget(account: MockAccount): void {
+    this.state.accounts = this.state.accounts.filter((a) => a !== account);
+    this.state.activities = this.state.activities.filter((a) => a.organisationId !== account.id);
+    this.state.certificates = this.state.certificates.filter((c) => c.email.toLowerCase() !== account.email.toLowerCase());
   }
 
   // ---------- mocked addresses ----------
