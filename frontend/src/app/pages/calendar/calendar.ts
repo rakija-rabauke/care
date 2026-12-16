@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Data } from '../../core/data';
@@ -27,6 +27,8 @@ interface Day {
 export class Calendar {
   protected readonly data = inject(Data);
   private readonly i18n = inject(I18n);
+  private readonly injector = inject(Injector);
+  private readonly details = viewChild<ElementRef<HTMLElement>>('details');
   protected readonly today = TODAY;
 
   /** Filter by cared person, null = all */
@@ -40,6 +42,9 @@ export class Calendar {
     this.data.role() !== 'self' && typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'month' : 'list',
   );
   protected readonly month = signal(new Date(toDate(TODAY).getFullYear(), toDate(TODAY).getMonth(), 1));
+
+  /** Day chosen in the month view, null = none */
+  protected readonly selectedDay = signal<string | null>(null);
 
   protected readonly title = computed(() => monthYear(this.month(), this.i18n.locale()));
   protected readonly prevName = computed(() => this.monthName(-1));
@@ -56,8 +61,12 @@ export class Calendar {
     return this.visits().filter((v) => v.date.startsWith(prefix));
   });
 
-  /** List view: one group per day that has visits. */
-    protected readonly days = computed(() => {
+  /** One group per day that has visits – or only the day selected in the month view, even without visits. */
+  protected readonly days = computed(() => {
+    const selected = this.view() === 'month' ? this.selectedDay() : null;
+    if (selected) {
+      return [{ iso: selected, label: this.dayLabel(selected), visits: this.visits().filter((v) => v.date === selected) }];
+    }
     const groups = new Map<string, HelpRequest[]>();
     for (const v of this.simple() ? this.data.upcoming() : this.visitsInMonth()) groups.set(v.date, [...(groups.get(v.date) ?? []), v]);
     return [...groups.entries()].map(([iso, visits]) => ({ iso, label: dateLong(iso, this.i18n.locale()), visits }));
@@ -100,6 +109,14 @@ export class Calendar {
   protected changeMonth(delta: number): void {
     const m = this.month();
     this.month.set(new Date(m.getFullYear(), m.getMonth() + delta, 1));
+    this.selectedDay.set(null);
+  }
+
+  /** Shows the visits of a day below the table; a second click closes them again. */
+  protected selectDay(iso: string): void {
+    this.selectedDay.update((day) => (day === iso ? null : iso));
+    if (!this.selectedDay()) return;
+    afterNextRender(() => this.details()?.nativeElement.scrollIntoView?.({ block: 'nearest' }), { injector: this.injector });
   }
 
   /** Detail page of a visit – the person with dementia has none. */

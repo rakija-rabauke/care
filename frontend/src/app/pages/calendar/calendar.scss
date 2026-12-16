@@ -41,6 +41,7 @@
     border: 1px solid var(--color-border);
   }
   td {
+    position: relative;
     height: 7.5rem;
     padding: var(--space-2);
     vertical-align: top;
@@ -55,14 +56,49 @@
     outline-offset: -3px;
     background: var(--color-primary-tint);
   }
+  td:hover {
+    background: var(--color-primary-tint);
+  }
+  td.is-selected {
+    background: var(--color-primary-tint);
+    box-shadow: inset 0 0 0 3px var(--color-primary);
+  }
+  td.is-selected .cal-day > :first-child {
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-s);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
 }
 .cal-day {
   display: flex;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   gap: var(--space-2);
   align-items: baseline;
   font-weight: 700;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  &:focus-visible {
+    outline: none;
+    box-shadow: none;
+    &::after {
+      outline: 3px solid var(--color-focus);
+      outline-offset: -6px;
+    }
+  }
 }
 .cal-event {
+  position: relative;
   display: flex;
   gap: var(--space-1);
   margin-top: var(--space-2);
@@ -109,12 +145,14 @@
 
 // ----- Small screens: all seven days fit, visits are shown as symbols -----
 .cal-details {
-  display: none;
+  scroll-margin-block: var(--space-6);
+}
+@media (min-width: 56.01rem) {
+  .cal-details:not(.has-day) > * {
+    display: none;
+  }
 }
 @media (max-width: 56rem) {
-  .cal-details {
-    display: flex;
-  }
   .cal-short {
     display: inline;
   }
@@ -145,6 +183,7 @@
     justify-content: center;
     align-items: center;
     min-height: max(1.75rem, 28px);
+    pointer-events: none; // a tap selects the day, its visits are linked below
     margin-top: var(--space-1);
     padding: 0;
     app-icon {

@@ -110,6 +110,28 @@ describe('Several cared persons per relative', () => {
     }
   });
 
+  it('shows the visits of every day clicked in the month view', async () => {
+    const f = TestBed.createComponent(Calendar);
+    await answerLoad(http, requests);
+    await click(f, '.segmented button:nth-child(2)');
+    const days = [...el(f).querySelectorAll<HTMLElement>('td .cal-day')];
+    expect(days.length).toBe(el(f).querySelectorAll('td').length);
+    const cards = () => el(f).querySelectorAll('.cal-details app-visit-card').length;
+
+    await click(f, 'td.is-today .cal-day');
+    expect(el(f).querySelector('td.is-today .cal-day')?.getAttribute('aria-pressed')).toBe('true');
+    expect(el(f).querySelectorAll('.cal-details h3[id]').length).toBe(1);
+    expect(cards()).toBe(2);
+
+    days.find((d) => !d.closest('td')!.querySelector('.cal-event'))!.click();
+    await settle();
+    expect(cards()).toBe(0);
+    expect(el(f).querySelector('.cal-details')?.textContent).toContain('An diesem Tag sind keine Besuche geplant');
+
+    await click(f, '.cal-nav__btn');
+    expect(el(f).querySelector('td.is-selected')).toBeNull();
+  });
+
   it('shows no person filter to volunteers', async () => {
     TestBed.resetTestingModule();
     http = loginAs('volunteer');

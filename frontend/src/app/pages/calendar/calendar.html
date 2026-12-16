@@ -61,12 +61,12 @@
           @for (week of weeks(); track week[0].iso) {
             <tr>
               @for (day of week; track day.iso) {
-                <td [class.is-out]="!day.inMonth" [class.is-today]="day.iso === today" [attr.aria-current]="day.iso === today ? 'date' : null">
-                  <span class="cal-day">
+                <td [class.is-out]="!day.inMonth" [class.is-today]="day.iso === today" [class.is-selected]="day.iso === selectedDay()" [attr.aria-current]="day.iso === today ? 'date' : null">
+                  <button type="button" class="cal-day" [attr.aria-pressed]="day.iso === selectedDay()" (click)="selectDay(day.iso)">
                     <span aria-hidden="true">{{ day.day }}</span>
                     <span class="sr-only">{{ dayLabel(day.iso) }}</span>
                     @if (day.iso === today) { <span class="caption cal-full"><strong>{{ 'calendar.today' | t }}</strong></span> }
-                  </span>
+                  </button>
                   @for (v of day.visits; track v.id) {
                     <a class="cal-event" [class.is-open]="v.helper === null" [routerLink]="link(v)">
                       <app-icon [name]="v.helper === null ? 'clock' : 'check'" [size]="16" />
@@ -84,8 +84,8 @@
       <li class="meta"><app-icon name="check" [size]="18" />{{ 'status.confirmed' | t }}</li>
       <li class="meta"><app-icon name="clock" [size]="18" />{{ 'status.open' | t }}</li>
     </ul>
-    <!-- Small screens: the table only shows symbols, the details follow below -->
-    <div class="cal-details stack">
+    <!-- Visits of the selected day. Without a selection: the whole month, only on small screens (the table only shows symbols there) -->
+    <div #details class="cal-details stack" [class.has-day]="selectedDay()" aria-live="polite">
       <ng-container [ngTemplateOutlet]="dayList" />
     </div>
   }
@@ -107,6 +107,8 @@
               }
             </app-visit-card>
           </li>
+        } @empty {
+          <li class="card text-muted">{{ person() ? ('calendar.emptyDayFor' | t: { person: person()!.name }) : ('calendar.emptyDay' | t) }}</li>
         }
       </ul>
     </section>
