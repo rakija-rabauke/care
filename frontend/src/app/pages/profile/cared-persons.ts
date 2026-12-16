@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActionState } from '../../core/action-state';
+import { AddressCheck } from '../../core/address-lookup';
 import { Data } from '../../core/data';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { Relation } from '../../core/mock-data';
 import { ActionMessages } from '../../shared/action-messages/action-messages';
+import { AddressStatus } from '../../shared/address-status/address-status';
 import { Icon } from '../../shared/icon/icon';
 import { TextField } from '../../shared/text-field/text-field';
 
 @Component({
   selector: 'app-cared-persons',
-  imports: [ActionMessages, Icon, TextField, TranslatePipe],
+  imports: [ActionMessages, AddressStatus, Icon, TextField, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cared-persons.html',
 })
@@ -17,6 +19,10 @@ export class CaredPersons {
   protected readonly data = inject(Data);
   private readonly i18n = inject(I18n);
   protected readonly action = new ActionState();
+
+  protected readonly addressCheck = new AddressCheck((found) => {
+    if (found.district) this.district.set(found.district);
+  });
 
   protected readonly relations: Relation[] = ['mother', 'father', 'partner', 'grandparent', 'neighbour', 'other'];
   protected readonly formOpen = signal(false);
@@ -46,6 +52,7 @@ export class CaredPersons {
     this.relation.set('');
     this.address.set('');
     this.district.set('');
+    this.addressCheck.reset();
     this.showErrors.set(false);
     this.action.reset();
     this.formOpen.set(true);
@@ -59,6 +66,7 @@ export class CaredPersons {
 
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
+    await this.addressCheck.check(this.address());
     const relation = this.relation();
     const first = Object.keys(this.errors())[0];
     if (first || !relation) {

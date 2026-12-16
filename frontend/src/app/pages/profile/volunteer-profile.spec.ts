@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { AddressLookup } from '../../core/address-lookup';
 import { Auth } from '../../core/auth';
 import { NO_CONTENT, answerLoad, loginAs, settle } from '../../core/data.testing';
 import { VolunteerProfileForm } from './volunteer-profile';
@@ -36,5 +37,38 @@ describe('VolunteerProfileForm', () => {
     await answerLoad(http, []);
     expect(el.querySelector('[role=status]')?.textContent).toContain('gespeichert');
     expect(el.querySelector<HTMLInputElement>('#volunteer-address')!.value).toBe('');
+  });
+
+  it('fills in the district from a new address, and keeps a district changed by hand', async () => {
+    const http = loginAs('volunteer');
+    vi.spyOn(TestBed.inject(AddressLookup), 'find').mockResolvedValue({ label: 'Hauptstraße 10, 4040 Linz', district: 'Linz-Harbach' });
+    const el = TestBed.createComponent(VolunteerProfileForm).nativeElement as HTMLElement;
+    await answerLoad(http, []);
+    http.expectOne('/api/me/volunteer-profile').flush({
+      about: '', address: null, district: 'Linz-Mitte', types: ['company'],
+      availability: { mo: [], tu: [], we: [], th: [], fr: [], sa: [], su: [] },
+    });
+    await settle();
+    expect(el.textContent).toContain('Linz-Mitte');
+
+    const address = el.querySelector<HTMLInputElement>('#volunteer-address')!;
+    address.value = 'Hauptstraße 10, 4040 Linz';
+    address.dispatchEvent(new Event('input'));
+    address.dispatchEvent(new Event('blur'));
+    await settle();
+    const district = el.querySelector<HTMLInputElement>('#volunteer-district')!;
+    expect(district.value).toBe('Linz-Harbach');
+    expect(el.textContent).toContain('Gefunden: Hauptstraße 10, 4040 Linz');
+
+    district.value = 'Linz-Urfahr';
+    district.dispatchEvent(new Event('input'));
+    el.querySelector<HTMLElement>('button[type=submit]')!.click();
+    await settle();
+    const req = http.expectOne({ method: 'PUT', url: '/api/me/volunteer-profile' });
+    expect(req.request.body).toMatchObject({ address: 'Hauptstraße 10, 4040 Linz', district: 'Linz-Urfahr' });
+    req.flush(null, NO_CONTENT);
+    await answerLoad(http, []);
+    expect(el.querySelector('[role=status]')?.textContent).toContain('ab Linz-Urfahr gesucht');
+    expect(el.textContent).toContain('Ihr Ort für Anfragen in der Nähe: Linz-Urfahr');
   });
 });

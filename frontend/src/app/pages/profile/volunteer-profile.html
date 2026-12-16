@@ -12,15 +12,28 @@
     }
     @default {
       <form class="stack" novalidate aria-labelledby="volunteer-profile" (submit)="save($event)">
-        <app-text-field
-          fieldId="volunteer-address"
-          icon="pin"
-          autocomplete="street-address"
-          [label]="(isNew() ? 'person.address' : 'volunteer.newAddress') | t"
-          [hint]="(isNew() ? 'volunteer.addressHint' : 'volunteer.newAddressHint') | t"
-          [error]="error('address')"
-          [(value)]="address"
-        />
+        @if (savedDistrict(); as place) {
+          <div class="notice">
+            <app-icon name="pin" />
+            <div class="stack stack--s">
+              <p><strong>{{ 'volunteer.currentPlace' | t: { district: place } }}</strong></p>
+              <p class="caption">{{ 'volunteer.currentPlaceHint' | t }}</p>
+            </div>
+          </div>
+        }
+        <div class="stack stack--s">
+          <app-text-field
+            fieldId="volunteer-address"
+            icon="pin"
+            autocomplete="street-address"
+            [label]="(isNew() ? 'person.address' : 'volunteer.newAddress') | t"
+            [hint]="(isNew() ? 'volunteer.addressHint' : 'volunteer.newAddressHint') | t"
+            [error]="error('address')"
+            [(value)]="address"
+            (blurred)="addressCheck.check(address())"
+          />
+          <app-address-status [check]="addressCheck" />
+        </div>
         <app-text-field fieldId="volunteer-district" autocomplete="off" [label]="'person.district' | t" [hint]="'volunteer.districtHint' | t" [error]="error('district')" [(value)]="district" />
 
         <fieldset [attr.aria-describedby]="error('types') ? 'volunteer-types-error' : null">

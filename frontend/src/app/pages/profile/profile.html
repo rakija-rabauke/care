@@ -26,7 +26,6 @@
       }
 
       @if (data.role() === 'volunteer') {
-        <app-volunteer-profile />
         <section class="card stack stack--s" aria-labelledby="badges-heading">
           <div class="meta">
             <app-icon name="award" [size]="28" />
@@ -54,6 +53,7 @@
             <p class="meta"><app-icon name="clock" [size]="20" />{{ (auth.user()?.hasProfile ? 'start.notApproved' : 'start.noProfile') | t }}</p>
           }
         </section>
+        <app-volunteer-profile />
       }
     </div>
 

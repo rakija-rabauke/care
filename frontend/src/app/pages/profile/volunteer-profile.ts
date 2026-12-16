@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActionState } from '../../core/action-state';
+import { AddressCheck } from '../../core/address-lookup';
 import { Auth } from '../../core/auth';
 import { Data } from '../../core/data';
 import { HELP_TYPES } from '../../core/help-types';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { DayPart, HelpType, VolunteerProfile, Weekday } from '../../core/mock-data';
 import { ActionMessages } from '../../shared/action-messages/action-messages';
+import { AddressStatus } from '../../shared/address-status/address-status';
 import { Icon } from '../../shared/icon/icon';
 import { TextField } from '../../shared/text-field/text-field';
 
@@ -14,7 +16,7 @@ const NO_TIMES: VolunteerProfile['availability'] = { mo: [], tu: [], we: [], th:
 /** What families see of a volunteer. Needed before an admin can approve the account. */
 @Component({
   selector: 'app-volunteer-profile',
-  imports: [ActionMessages, Icon, TextField, TranslatePipe],
+  imports: [ActionMessages, AddressStatus, Icon, TextField, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './volunteer-profile.html',
 })
@@ -23,6 +25,9 @@ export class VolunteerProfileForm {
   private readonly data = inject(Data);
   private readonly i18n = inject(I18n);
   protected readonly action = new ActionState();
+  protected readonly addressCheck = new AddressCheck((found) => {
+    if (found.district) this.district.set(found.district);
+  });
 
   protected readonly types = HELP_TYPES;
   protected readonly days = Object.keys(NO_TIMES) as Weekday[];
@@ -31,6 +36,8 @@ export class VolunteerProfileForm {
   protected readonly state = signal<'loading' | 'failed' | 'ready'>('loading');
   protected readonly isNew = computed(() => !this.auth.user()?.hasProfile);
   protected readonly showErrors = signal(false);
+  /** District of the saved profile. The exact address is not saved. */
+  protected readonly savedDistrict = signal('');
 
   // Form values
   protected readonly about = signal('');
@@ -58,6 +65,7 @@ export class VolunteerProfileForm {
       if (saved) {
         this.about.set(saved.about);
         this.district.set(saved.district);
+        this.savedDistrict.set(saved.district);
         this.offers.set(saved.types);
         this.times.set(saved.availability);
       }
@@ -81,6 +89,8 @@ export class VolunteerProfileForm {
 
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
+    // A lookup that is still running may change the district
+    await this.addressCheck.check(this.address());
     const first = Object.keys(this.errors())[0];
     this.showErrors.set(!!first);
     if (first) {
@@ -94,8 +104,14 @@ export class VolunteerProfileForm {
       types: this.offers(),
       availability: this.times(),
     };
-    if (await this.action.run(() => this.data.saveVolunteerProfile(profile), this.i18n.t('volunteer.saved'))) this.address.set('');
-    else this.action.focus('volunteer-address');
+    const done = profile.address && !this.isNew()
+      ? this.i18n.t('volunteer.savedAddress', { district: profile.district })
+      : this.i18n.t('volunteer.saved');
+    if (await this.action.run(() => this.data.saveVolunteerProfile(profile), done)) {
+      this.address.set('');
+      this.addressCheck.reset();
+      this.savedDistrict.set(profile.district);
+    } else this.action.focus('volunteer-address');
   }
 }
 

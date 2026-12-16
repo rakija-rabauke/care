@@ -1,3 +1,4 @@
+import { AddressLookup } from './address-lookup';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -31,6 +32,7 @@ export function loginAs(role: Role): HttpTestingController {
       provideRouter([]),
       provideHttpClientTesting(),
       { provide: Auth, useValue: { user, approved: () => true, isOrganisation: () => false, fetchMe: async () => undefined } },
+      { provide: AddressLookup, useValue: { find: async () => null } },
     ],
   });
   return TestBed.inject(HttpTestingController);

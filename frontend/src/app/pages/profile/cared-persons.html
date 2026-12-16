@@ -37,7 +37,19 @@
           <p class="field__error" id="person-relation-error"><app-icon name="alert" [size]="22" />{{ msg }}</p>
         }
       </div>
-      <app-text-field fieldId="person-address" icon="pin" autocomplete="off" [label]="'person.address' | t" [hint]="'person.addressHint' | t" [error]="error('address')" [(value)]="address" />
+      <div class="stack stack--s">
+        <app-text-field
+          fieldId="person-address"
+          icon="pin"
+          autocomplete="off"
+          [label]="'person.address' | t"
+          [hint]="'person.addressHint' | t"
+          [error]="error('address')"
+          [(value)]="address"
+          (blurred)="addressCheck.check(address())"
+        />
+        <app-address-status [check]="addressCheck" />
+      </div>
       <app-text-field fieldId="person-district" autocomplete="off" [label]="'person.district' | t" [hint]="'person.districtHint' | t" [error]="error('district')" [(value)]="district" />
       <div class="actions">
         <button type="button" class="btn btn--secondary" (click)="close()">{{ 'common.cancel' | t }}</button>
