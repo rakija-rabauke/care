@@ -49,6 +49,14 @@ public class AppUser {
         return fullName;
     }
 
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
     public void approve() {
         if (approvedAt == null) approvedAt = Instant.now();
     }

@@ -45,14 +45,14 @@ All backend functions for the whole frontend, compared with the backend as of De
 | `admin` | C.A.R.E. team: accounts, blocking, final approval of volunteers and organisations, support chat, moderation |
 | `organisation` | Care organisation: own group activities, training material, FAQs, confirming trainings of volunteers |
 
-The other roles stay as they are: `relative` (cares for somebody), `volunteer`, and `self` (person with dementia, only sees the start page and the calendar).
+The other roles stay as they are: `relative` (cares for somebody), `volunteer`, and `self` (person with dementia, only sees the start page, the calendar and the profile). How a `self` account gets its visits: see [Account of a cared person](#account-of-a-cared-person).
 
 | Request | Body | Answer | Backend |
 |---|---|---|---|
 | `POST /api/register` | `{email, password, role, fullName}` | `201`; `409` if the e-mail address is taken, `400` if invalid | exists |
 | `POST /api/login` | form data `email`, `password` | empty; `401` if wrong, `423` if blocked | exists |
 | `POST /api/logout` | | empty | exists |
-| `GET /api/me` | | `{id, email, role, fullName, approved, hasProfile, phone?, district?, familyContact?}` | exists, without the last three |
+| `GET /api/me` | | `{id, email, role, fullName, approved, hasProfile, phone?, district?, familyContact?}` | exists, without `district` |
 
 Rules:
 
@@ -67,7 +67,7 @@ Rules:
 
 Still missing:
 
-- `GET /api/me` does not return the profile fields yet (see [Profile and notifications](#profile-and-notifications)).
+- `GET /api/me` does not return `district` yet (see [Profile and notifications](#profile-and-notifications)).
 - `/api/organisation/**` and editing FAQs and training should answer `403` until the organisation is approved. These areas are still in the mock backend.
 
 ## Profile and notifications
@@ -75,10 +75,11 @@ Still missing:
 New fields in `GET /api/me`:
 
 - `phone` and `district`: shown in the profile if they are set.
-- `familyContact`: `{name, phone}`, only for `self`. The start page shows a button to call this person. It is a caregiver of the cared person that belongs to this account. Without a contact the button is hidden.
+- `familyContact`: `{name, phone?}`, only for `self`. It is a caregiver of the cared person that belongs to this account. The start page shows a button to call this person, without `phone` the button is hidden. `null` means that the account is not connected yet, and the start page explains what to do.
 
 | Request | Body | Answer |
 |---|---|---|
+| `PUT /api/me/phone` | `{phone}`, empty to remove it | empty; `400` if invalid. Only for `relative`, exists |
 | `GET /api/me/notifications` | | `{emailReminder, smsReminder, emailMessages}`, all boolean |
 | `PUT /api/me/notifications` | same | empty |
 | `POST /api/me/export` | | `202`; the backend sends the user their data by e-mail |
@@ -95,14 +96,27 @@ Font size and contrast stay in the browser and need no backend.
 
 Only for `relative`. Used on the start page, in the profile, in the calendar filter and in the form for a new request.
 
-`CaredPerson`: `{id, name, relation, address, district}`, `relation` is `mother`, `father`, `partner`, `grandparent`, `neighbour` or `other`
+`CaredPerson`: `{id, name, relation, address, district, accountEmail?}`, `relation` is `mother`, `father`, `partner`, `grandparent`, `neighbour` or `other`
 
 | Request | Body | Answer |
 |---|---|---|
 | `GET /api/cared-persons` | | `[CaredPerson]`, only persons the user takes care of |
-| `POST /api/cared-persons` | entry without `id` | `201` with `CaredPerson`; `400` if invalid or if the address cannot be found |
+| `POST /api/cared-persons` | entry without `id` and `accountEmail` | `201` with `CaredPerson`; `400` if invalid or if the address cannot be found |
 
 The user only enters the address. The backend has to find the coordinates for `cared_person.area`. Limits as in the table: name 120, address 255, district 80.
+
+### Account of a cared person
+
+A relative can give a cared person an own account (role `self`). It is saved in `cared_person.user_id`, and the person then gets the visits from `GET /api/requests`. `accountEmail` is `null` as long as there is no account. A person has at most one account, and an account belongs to at most one person.
+
+| Request | Body | Answer |
+|---|---|---|
+| `POST /api/cared-persons/{id}/account` | `{email, password}` | `204`, creates a `self` account with the name of the person and connects it; `409` if the e-mail address is taken or the person already has an account |
+| `PUT /api/cared-persons/{id}/account` | `{email, password}` | `204`, connects a `self` account that already exists; `409` if the account or the person is already connected |
+
+- Both answer `403` for somebody else's cared person.
+- They are separate so that a typo in the address of an existing account gives an error and not a new account.
+- `PUT` needs the password of the account, so that nobody can connect a stranger. The answer is `400` for an unknown address, a wrong password, another role and a blocked account.
 
 ## Requests and visits
 
@@ -118,7 +132,7 @@ A visit is a request that a volunteer has accepted. Used for the start page, the
 | `PUT /api/requests/{id}/invitations/{helperId}` | `relative` | | empty, also if already invited; `409` if the request is no longer open | exists |
 | `POST /api/requests/{id}/cancel` | `relative` | | empty; `403` for somebody else's request, `409` if the visit is over or the request is already cancelled | exists |
 
-Who sees what in `GET /api/requests`: a `relative` gets the requests for their cared persons, `self` the requests for themselves, and a `volunteer` the ones they have accepted.
+Who sees what in `GET /api/requests`: a `relative` gets the requests for their cared persons, `self` the requests for themselves (the frontend only shows the confirmed ones that are not over), and a `volunteer` the ones they have accepted.
 
 Some fields in detail:
 
@@ -344,8 +358,8 @@ The frontend has no page for these points yet, or the texts promise more than th
 | Topic | Question |
 |---|---|
 | Documents of volunteers | There is no upload for the ID and the police record. At the moment the admin checks them outside of the platform and then approves the account. |
-| Phone number | Needed for text messages and the family contact, but nobody can enter it. |
-| Account of a person with dementia | How is a `self` account connected to a cared person (`cared_person.user_id`)? Without this link the calendar stays empty. |
+| Phone number | Relatives can enter it for the family contact. Volunteers and persons with dementia cannot, but it is needed for text messages. |
+| Account of a person with dementia | A connection cannot be removed yet, and two relatives cannot share the same cared person. |
 | Confirmation e-mail | The registration says that an e-mail was sent to confirm the account. Should the backend send it, or do we change the text? |
 | Changing a request | The texts say that families can change a request. There is no page for it. |
 | Message after cancelling | Should the other side get a message or e-mail automatically when a family withdraws a confirmed request or a volunteer cancels a visit? At the moment the pages only ask them to write. After a block this is more important, because the blocked person cannot write any more. |

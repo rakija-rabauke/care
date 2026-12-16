@@ -30,15 +30,19 @@
     </fieldset>
   }
 
-  <div class="cal-nav">
-    <button type="button" class="btn btn--secondary cal-nav__btn" (click)="changeMonth(-1)">
-      <app-icon name="chevronLeft" /><span class="sr-only">{{ 'calendar.prev' | t }}: </span><span class="cal-nav__name">{{ prevName() }}</span>
-    </button>
-    <h2 class="cal-nav__title" aria-live="polite">{{ title() }}</h2>
-    <button type="button" class="btn btn--secondary cal-nav__btn" (click)="changeMonth(1)">
-      <span class="sr-only">{{ 'calendar.next' | t }}: </span><span class="cal-nav__name">{{ nextName() }}</span><app-icon name="chevronRight" />
-    </button>
-  </div>
+  @if (simple()) {
+    <h2>{{ 'calendar.upcoming' | t }}</h2>
+  } @else {
+    <div class="cal-nav">
+      <button type="button" class="btn btn--secondary cal-nav__btn" (click)="changeMonth(-1)">
+        <app-icon name="chevronLeft" /><span class="sr-only">{{ 'calendar.prev' | t }}: </span><span class="cal-nav__name">{{ prevName() }}</span>
+      </button>
+      <h2 class="cal-nav__title" aria-live="polite">{{ title() }}</h2>
+      <button type="button" class="btn btn--secondary cal-nav__btn" (click)="changeMonth(1)">
+        <span class="sr-only">{{ 'calendar.next' | t }}: </span><span class="cal-nav__name">{{ nextName() }}</span><app-icon name="chevronRight" />
+      </button>
+    </div>
+  }
 
   @if (view() === 'list') {
     @for (d of days(); track d.iso) {
@@ -60,7 +64,7 @@
         </ul>
       </section>
     } @empty {
-      <p class="card text-muted">{{ person() ? ('calendar.emptyFor' | t: { person: person()!.name }) : ('calendar.empty' | t) }}</p>
+      <p class="card text-muted">{{ person() ? ('calendar.emptyFor' | t: { person: person()!.name }) : ((simple() ? 'calendar.noUpcoming' : 'calendar.empty') | t) }}</p>
     }
   } @else {
     <div class="cal-scroll">

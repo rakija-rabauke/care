@@ -56,9 +56,9 @@ export class Calendar {
   });
 
   /** List view: one group per day that has visits. */
-  protected readonly days = computed(() => {
+    protected readonly days = computed(() => {
     const groups = new Map<string, HelpRequest[]>();
-    for (const v of this.visitsInMonth()) groups.set(v.date, [...(groups.get(v.date) ?? []), v]);
+    for (const v of this.simple() ? this.data.upcoming() : this.visitsInMonth()) groups.set(v.date, [...(groups.get(v.date) ?? []), v]);
     return [...groups.entries()].map(([iso, visits]) => ({ iso, label: dateLong(iso, this.i18n.locale()), visits }));
   });
 

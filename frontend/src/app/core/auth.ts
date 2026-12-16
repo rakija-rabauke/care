@@ -1,3 +1,4 @@
+import {TranslationKey} from './i18n/translations';
 import {Role} from './mock-data';
 import {computed, inject, Injectable, signal} from '@angular/core';
 import {HttpClient, HttpParams} from '@angular/common/http';
@@ -13,7 +14,18 @@ export interface AuthUser {
   approved: boolean;
   /** Only for volunteers: district, types of help and times are saved */
   hasProfile?: boolean;
+  phone?: string | null;
+  familyContact?: { name: string; phone: string | null } | null;
 }
+
+const MAX_PASSWORD_BYTES = 72;
+
+export function passwordError(password: string): TranslationKey | null {
+  if (password.length < 8) return 'register.errPassword';
+  return new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES ? 'register.errPasswordLong' : null;
+}
+
+export const isEmail = (value: string): boolean => /^\S+@\S+\.\S+$/.test(value.trim());
 
 export interface RegisterInput {
   email: string;

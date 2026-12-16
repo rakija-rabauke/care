@@ -4,7 +4,15 @@
     <h1 class="today__title" tabindex="-1">{{ 'start.morning' | t: { name: data.user().firstName } }}</h1>
     <p class="today__text">{{ 'start.todayIs' | t: { date: today() } }}</p>
 
-    @if (todayVisit(); as visit) {
+    @if (!auth.user()?.familyContact) {
+      <section class="notice" aria-labelledby="not-connected">
+        <app-icon name="users" [size]="32" />
+        <div class="stack stack--s">
+          <h2 id="not-connected">{{ 'start.notConnected' | t }}</h2>
+          <p class="today__text">{{ 'start.notConnectedText' | t }}</p>
+        </div>
+      </section>
+    } @else if (todayVisit(); as visit) {
       <section class="card today__highlight" aria-labelledby="today">
         <h2 id="today" class="tag today__label"><app-icon name="bell" [size]="22" />{{ 'start.todayLabel' | t }}</h2>
         <div class="today__who">
@@ -39,6 +47,10 @@
         <p class="today__text">{{ 'start.familyNumber' | t: { name: data.user().familyName ?? '', phone: data.user().familyPhone ?? '' } }}</p>
       </div>
     }
+
+    <a routerLink="/profile" class="btn btn--secondary today__btn today__self-start">
+      <app-icon name="settings" [size]="28" />{{ 'start.settings' | t }}
+    </a>
 
     <app-logout-button class="today__logout" [large]="true" />
   </div>

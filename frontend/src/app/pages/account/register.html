@@ -73,9 +73,13 @@
       } @else if (role() === 'organisation') {
         <li>{{ 'register.next.org1' | t }}</li>
         <li>{{ 'register.next.org2' | t }}</li>
+      } @else if (role() === 'self') {
+        <li>{{ 'register.next.self1' | t }}</li>
+        <li>{{ 'register.next.self2' | t }}</li>
       } @else {
         <li>{{ 'register.next.relative1' | t }}</li>
         <li>{{ 'register.next.relative2' | t }}</li>
+        <li>{{ 'register.next.relative3' | t }}</li>
       }
     </ol>
     <button type="button" class="btn btn--primary start-self" (click)="finish()">{{ 'register.go' | t }}</button>

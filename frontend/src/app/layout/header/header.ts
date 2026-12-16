@@ -40,7 +40,7 @@ export class Header {
 
   /**
    * Volunteers find their requests under /nearby.
-   * The person with dementia gets a reduced navigation: only start page and calendar.
+   * The person with dementia gets a reduced navigation: only start page, calendar and profile.
    */
   protected readonly items = computed<NavItem[]>(() => {
     if (!this.auth.user()) {
@@ -76,6 +76,7 @@ export class Header {
       return [
         { path: '/', key: 'nav.start', icon: 'home', exact: true },
         { path: '/calendar', key: 'nav.calendar', icon: 'calendar', exact: false },
+        profile,
       ];
     }
     // volunteers see requests after their approval

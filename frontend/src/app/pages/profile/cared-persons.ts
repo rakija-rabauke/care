@@ -8,10 +8,12 @@ import { ActionMessages } from '../../shared/action-messages/action-messages';
 import { AddressStatus } from '../../shared/address-status/address-status';
 import { Icon } from '../../shared/icon/icon';
 import { TextField } from '../../shared/text-field/text-field';
+import { FamilyPhone } from './family-phone';
+import { PersonAccount } from './person-account';
 
 @Component({
   selector: 'app-cared-persons',
-  imports: [ActionMessages, AddressStatus, Icon, TextField, TranslatePipe],
+  imports: [ActionMessages, AddressStatus, FamilyPhone, Icon, PersonAccount, TextField, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cared-persons.html',
 })
@@ -25,6 +27,7 @@ export class CaredPersons {
   });
 
   protected readonly relations: Relation[] = ['mother', 'father', 'partner', 'grandparent', 'neighbour', 'other'];
+  protected readonly hasAccounts = computed(() => this.data.caresFor().some((p) => p.accountEmail));
   protected readonly formOpen = signal(false);
   protected readonly showErrors = signal(false);
 

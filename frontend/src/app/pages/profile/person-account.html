@@ -1,0 +1,49 @@
+<app-action-messages [action]="action" [errorText]="errorText()" />
+
+@if (person().accountEmail; as email) {
+  <p class="meta" tabindex="-1" [id]="id('info')"><app-icon name="user" [size]="20" />{{ 'account.has' | t: { email } }}</p>
+} @else if (formOpen()) {
+  <form class="stack" novalidate [attr.aria-labelledby]="id('title')" (submit)="save($event)">
+    <div class="stack stack--s">
+      <h3 tabindex="-1" [id]="id('title')">{{ 'account.open' | t: { name: person().name } }}</h3>
+      <p class="caption text-muted">{{ 'account.intro' | t: { name: person().name } }}</p>
+    </div>
+    <fieldset>
+      <legend>{{ 'account.question' | t }}</legend>
+      <div class="segmented">
+        <label>
+          <input type="radio" class="sr-only" [name]="id('mode')" [checked]="!existing()" (change)="setExisting(false)" />
+          {{ 'account.new' | t }}
+        </label>
+        <label>
+          <input type="radio" class="sr-only" [name]="id('mode')" [id]="id('existing')" [checked]="existing()" (change)="setExisting(true)" />
+          {{ 'account.existing' | t }}
+        </label>
+      </div>
+    </fieldset>
+    <app-text-field [fieldId]="id('email')" type="email" autocomplete="off" [label]="'account.email' | t: { name: person().name }" [error]="error('email')" [(value)]="email" />
+    <app-text-field
+      [fieldId]="id('password')"
+      [type]="showPassword() ? 'text' : 'password'"
+      autocomplete="new-password"
+      [label]="'account.password' | t: { name: person().name }"
+      [hint]="'register.passwordHint' | t"
+      [error]="error('password')"
+      [(value)]="password"
+    />
+    <label class="check">
+      <input type="checkbox" [checked]="showPassword()" (change)="showPassword.set($any($event.target).checked)" />
+      {{ 'login.show' | t }}
+    </label>
+    <div class="actions">
+      <button type="button" class="btn btn--secondary" (click)="close()">{{ 'common.cancel' | t }}</button>
+      <button type="submit" class="btn btn--primary" [disabled]="action.pending()">
+        <app-icon name="check" />{{ (existing() ? 'account.connect' : 'account.create') | t }}
+      </button>
+    </div>
+  </form>
+} @else {
+  <button type="button" class="link link-button start-self" [id]="id('open')" (click)="open()">
+    <app-icon name="plus" [size]="22" />{{ 'account.open' | t: { name: person().name } }}
+  </button>
+}

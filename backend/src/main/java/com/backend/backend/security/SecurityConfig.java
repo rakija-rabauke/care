@@ -28,7 +28,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/register", "/api/login", "/api/test").permitAll()
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/api/admin/**").hasRole("admin")
-                        .requestMatchers("/api/cared-persons", "/api/helpers/*").hasRole("relative")
+                        .requestMatchers("/api/cared-persons/**", "/api/me/phone", "/api/helpers/*").hasRole("relative")
                         .requestMatchers("/api/me/stats", "/api/me/volunteer-profile").hasRole("volunteer")
                         .requestMatchers("/api/conversations/**").hasAnyRole("relative", "volunteer")
                         .requestMatchers("/api/support/**").hasAnyRole("relative", "volunteer", "organisation")

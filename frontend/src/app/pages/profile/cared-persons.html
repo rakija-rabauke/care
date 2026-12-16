@@ -3,16 +3,23 @@
   <p class="caption text-muted">{{ 'profile.proxy' | t }}</p>
   <ul class="list-reset stack stack--s">
     @for (p of data.caresFor(); track p.id) {
-      <li class="meta">
-        <span class="avatar avatar--l" aria-hidden="true">{{ p.name[0] }}</span>
-        <span>
-          <strong class="text-l">{{ p.name }}</strong><br />
-          <span class="caption text-muted">{{ 'relation.' + p.relation | t }}</span><br />
-          <span class="caption text-muted">{{ p.address }}</span>
-        </span>
+      <li class="stack stack--s">
+        <div class="meta">
+          <span class="avatar avatar--l" aria-hidden="true">{{ p.name[0] }}</span>
+          <span>
+            <strong class="text-l">{{ p.name }}</strong><br />
+            <span class="caption text-muted">{{ 'relation.' + p.relation | t }}</span><br />
+            <span class="caption text-muted">{{ p.address }}</span>
+          </span>
+        </div>
+        <app-person-account [person]="p" />
       </li>
     }
   </ul>
+
+  @if (hasAccounts()) {
+    <app-family-phone />
+  }
 
   <app-action-messages [action]="action" [errorText]="action.error() === 400 ? ('person.errNotFound' | t) : null" />
 

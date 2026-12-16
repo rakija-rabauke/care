@@ -101,6 +101,9 @@ export const DE = {
   'start.laterText': 'Um {time} Uhr: {what}. {name} holt Sie ab.',
   'start.callFamily': 'Meine Familie anrufen',
   'start.familyNumber': '{name}: {phone}',
+  'start.notConnected': 'Ihr Konto ist noch nicht mit Ihrer Familie verbunden.',
+  'start.notConnectedText': 'Bitten Sie Ihre Familie um Hilfe. Sie kann Ihr Konto in ihrem Profil bei C.A.R.E. verbinden. Dann sehen Sie hier, wer Sie besuchen kommt.',
+  'start.settings': 'Schrift größer machen',
 
   'faq.title': 'Häufige Fragen',
   'faq.intro': 'Hier finden Sie Antworten auf die wichtigsten Fragen zu C.A.R.E.',
@@ -214,6 +217,9 @@ export const EN: Record<TranslationKey, string> = {
   'start.laterText': 'At {time}: {what}. {name} will pick you up.',
   'start.callFamily': 'Call my family',
   'start.familyNumber': '{name}: {phone}',
+  'start.notConnected': 'Your account is not connected to your family yet.',
+  'start.notConnectedText': 'Ask your family for help. They can connect your account in their C.A.R.E. profile. Then you will see here who is coming to visit you.',
+  'start.settings': 'Make the text larger',
 
   'faq.title': 'Frequently asked questions',
   'faq.intro': 'Here you will find answers to the most important questions about C.A.R.E.',

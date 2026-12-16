@@ -1,16 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { Auth } from '../../core/auth';
+import { Auth, isEmail, passwordError } from '../../core/auth';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/translations';
 import { Role } from '../../core/mock-data';
 import { Icon, IconName } from '../../shared/icon/icon';
 import { Steps } from '../../shared/steps/steps';
 import { TextField } from '../../shared/text-field/text-field';
-
-/** BCrypt limit in the backend, in bytes */
-const MAX_PASSWORD_BYTES = 72;
 
 @Component({
   selector: 'app-register',
@@ -51,10 +48,10 @@ export class Register {
     if (this.step() === 1 && !this.role()) e['role'] = this.i18n.t('register.errRole');
     if (this.step() === 2) {
       if (!this.name().trim()) e['name'] = this.i18n.t(this.role() === 'organisation' ? 'register.errOrgName' : 'register.errName');
-      if (!/^\S+@\S+\.\S+$/.test(this.email().trim())) e['email'] = this.i18n.t('login.errEmail');
+      if (!isEmail(this.email())) e['email'] = this.i18n.t('login.errEmail');
       else if (this.email().trim() === this.takenEmail()) e['email'] = this.i18n.t('register.errTaken');
-      if (this.password().length < 8) e['password'] = this.i18n.t('register.errPassword');
-      else if (new TextEncoder().encode(this.password()).length > MAX_PASSWORD_BYTES) e['password'] = this.i18n.t('register.errPasswordLong');
+      const password = passwordError(this.password());
+      if (password) e['password'] = this.i18n.t(password);
     }
     return e;
   });

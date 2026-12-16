@@ -11,8 +11,8 @@ import { toIso } from './format';
 export const NO_CONTENT = { status: 204, statusText: 'No Content' };
 export const USER_ID = 3;
 
-export const EVA: CaredPerson = { id: 1, name: 'Eva', relation: 'mother', address: 'Hauptstraße 12, 4040 Linz', district: 'Linz-Urfahr' };
-export const JOSEF: CaredPerson = { id: 2, name: 'Josef', relation: 'father', address: 'Wiener Straße 48, 4020 Linz', district: 'Linz-Bulgariplatz' };
+export const EVA: CaredPerson = { id: 1, name: 'Eva', relation: 'mother', address: 'Hauptstraße 12, 4040 Linz', district: 'Linz-Urfahr', accountEmail: null };
+export const JOSEF: CaredPerson = { id: 2, name: 'Josef', relation: 'father', address: 'Wiener Straße 48, 4020 Linz', district: 'Linz-Bulgariplatz', accountEmail: null };
 
 export const inDays = (days: number): string => toIso(new Date(Date.now() + days * 24 * 60 * 60 * 1000));
 
@@ -31,7 +31,7 @@ export function loginAs(role: Role): HttpTestingController {
     providers: [
       provideRouter([]),
       provideHttpClientTesting(),
-      { provide: Auth, useValue: { user, approved: () => true, isOrganisation: () => false, fetchMe: async () => undefined } },
+      { provide: Auth, useValue: { user, approved: () => true, isOrganisation: () => false, isAdmin: () => false, fetchMe: async () => undefined } },
       { provide: AddressLookup, useValue: { find: async () => null } },
     ],
   });
@@ -44,16 +44,16 @@ export const settle = async (): Promise<void> => {
   TestBed.tick();
 };
 
-/** Answers the requests that load the data of a relative or a volunteer */
+/** Answers the requests that load the data of a user*/
 export async function answerLoad(http: HttpTestingController, requests: HelpRequest[], nearby: unknown[] = [], chats: unknown[] = []): Promise<void> {
   const role = TestBed.inject(Data).role();
   TestBed.tick();
   await settle();
   http.expectOne('/api/requests').flush(requests);
-  http.expectOne('/api/conversations').flush(chats);
+  if (role !== 'self') http.expectOne('/api/conversations').flush(chats);
   if (role === 'relative') {
     http.expectOne('/api/cared-persons').flush([EVA, JOSEF]);
-  } else {
+  } else if (role === 'volunteer') {
     http.expectOne('/api/nearby?radiusKm=50').flush(nearby);
     http.expectOne('/api/me/stats').flush({ points: 30, visits: { company: 2, escort: 1, everyday: 0 }, hours: 4.5 });
   }

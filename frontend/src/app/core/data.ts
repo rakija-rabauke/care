@@ -75,10 +75,12 @@ export class Data {
       fullName,
       initials: initials(fullName),
       email: me?.email ?? '',
-      phone: '', // not returned by /api/me yet
+      phone: me?.phone ?? '',
       district: '',
       points: this.stats().points,
-      visits: this.volunteerStats().totalVisits
+      visits: this.volunteerStats().totalVisits,
+      familyName: me?.familyContact?.name,
+      familyPhone: me?.familyContact?.phone ?? undefined,
     };
   });
 
@@ -124,7 +126,10 @@ export class Data {
     return [...all.map((c) => this.toConversation(c)), this.teamConversation()];
   });
 
-  readonly visitsOfUser = computed(() => this.requests().filter((r) => r.status !== 'cancelled'));
+  /** The person with dementia only sees who is coming, not the requests that still wait for a volunteer */
+  readonly visitsOfUser = computed(() =>
+    this.requests().filter((r) => (this.role() === 'self' ? r.status === 'confirmed' : r.status !== 'cancelled')),
+  );
   readonly cancelledRequests = computed(() => this.requests().filter((r) => r.status === 'cancelled'));
 
   readonly upcoming = computed(() => this.visitsOfUser().filter((r) => r.status !== 'done' && r.date >= TODAY));
@@ -170,9 +175,21 @@ export class Data {
 
   // The actions reject with the HttpErrorResponse if the backend refuses them.
 
-  async addCaredPerson(person: Omit<CaredPerson, 'id'>): Promise<void> {
+  async addCaredPerson(person: Omit<CaredPerson, 'id' | 'accountEmail'>): Promise<void> {
     await firstValueFrom(this.http.post('/api/cared-persons', person));
     await this.load();
+  }
+
+  /** Creates an account for the person, or connects one that already exists */
+  async setPersonAccount(personId: number, login: { email: string; password: string }, existing: boolean): Promise<void> {
+    await firstValueFrom(this.http.request(existing ? 'PUT' : 'POST', `/api/cared-persons/${personId}/account`, {body: login}));
+    await this.load();
+  }
+
+  /** Number the person with dementia can call from the start page, empty to remove it */
+  async savePhone(phone: string): Promise<void> {
+    await firstValueFrom(this.http.put('/api/me/phone', {phone}));
+    await this.auth.fetchMe();
   }
 
   async createRequest(
@@ -310,6 +327,8 @@ export class Data {
     try {
       // an admin may have approved the account in the meantime
       if (role === 'volunteer' && !this.auth.approved()) await this.auth.fetchMe();
+      // the family may have connected the account or changed the phone number
+      if (role === 'self') await this.auth.fetchMe();
       const [requests, persons, nearby, stats, chats] = await Promise.all([
         get<HelpRequest[]>('/api/requests'),
         role === 'relative' ? get<CaredPerson[]>('/api/cared-persons') : [],

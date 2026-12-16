@@ -33,6 +33,10 @@ public class CaredPerson {
         return userId;
     }
 
+    public void connect(Long userId) {
+        this.userId = userId;
+    }
+
     public String getName() {
         return name;
     }

@@ -16,6 +16,7 @@ export interface CaredPerson {
   relation: Relation;
   address: string;
   district: string;
+  accountEmail: string | null;
 }
 
 export const TODAY = toIso(new Date());

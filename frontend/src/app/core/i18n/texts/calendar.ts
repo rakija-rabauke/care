@@ -9,6 +9,8 @@ export const CALENDAR_DE = {
   'calendar.today': 'Heute',
   'calendar.empty': 'In diesem Monat sind keine Besuche geplant.',
   'calendar.emptyFor': 'In diesem Monat sind keine Besuche für {person} geplant.',
+  'calendar.upcoming': 'Ihre nächsten Treffen',
+  'calendar.noUpcoming': 'Im Moment sind keine Treffen geplant.',
   'calendar.filter': 'Termine anzeigen für',
   'calendar.filterAll': 'Alle',
 } as const;
@@ -24,6 +26,8 @@ export const CALENDAR_EN: Record<keyof typeof CALENDAR_DE, string> = {
   'calendar.today': 'Today',
   'calendar.empty': 'No visits are planned this month.',
   'calendar.emptyFor': 'No visits are planned for {person} this month.',
+  'calendar.upcoming': 'Your next visits',
+  'calendar.noUpcoming': 'No visits are planned at the moment.',
   'calendar.filter': 'Show dates for',
   'calendar.filterAll': 'Everyone',
 };
