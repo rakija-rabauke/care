@@ -56,6 +56,7 @@ export class RequestMap implements OnDestroy {
   private readonly element = viewChild.required<ElementRef<HTMLElement>>('map');
   private map?: LeafletMap;
   private layer?: LayerGroup;
+  private shown = '';
   private leaflet?: typeof import('leaflet');
 
   constructor() {
@@ -92,6 +93,11 @@ export class RequestMap implements OnDestroy {
         icon: L.divIcon({ className: 'map-number', html: String(i + 1), iconSize: [36, 36] }),
       }).addTo(this.layer!);
     });
+    const ids = this.requests().map((r) => r.id).sort((a, b) => a - b).join();
+    if (ids && ids !== this.shown) {
+      this.map.fitBounds(L.latLngBounds(this.requests().map((r) => r.area)), { padding: [48, 48], maxZoom: 14 });
+    }
+    this.shown = ids;
   }
 
   ngOnDestroy(): void {

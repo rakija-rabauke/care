@@ -20,34 +20,56 @@
   </div>
 
   <section class="card stack stack--s" aria-labelledby="filter-title">
-    <h2 id="filter-title" class="meta"><app-icon name="filter" />{{ 'nearby.filter' | t }}</h2>
+    <div class="filter-head">
+      <h2 id="filter-title" class="meta" tabindex="-1"><app-icon name="filter" />{{ 'nearby.filter' | t }}</h2>
+      @if (changed()) {
+        <button type="button" class="link link-button" (click)="reset()">{{ 'nearby.reset' | t }}</button>
+      }
+    </div>
+    @if (profile.error()) {
+      <p class="text-muted">{{ 'nearby.availabilityFailed' | t }}</p>
+    } @else if (profile.hasValue()) {
+      @if (hasAvailability()) {
+        <app-toggle-switch class="filter-switch" [label]="'nearby.available' | t" [(checked)]="onlyAvailable" />
+      } @else {
+        <a routerLink="/profile" class="link start-self"><app-icon name="clock" [size]="22" />{{ 'nearby.noAvailability' | t }}</a>
+      }
+    }
     <div class="grid grid--3">
       <div class="field">
         <label class="field__label" for="radius">{{ 'nearby.radius' | t }}</label>
-        <select id="radius" (change)="setRadius($event)">
-          @for (km of [1, 2, 5]; track km) {
-            <option [value]="km" [selected]="km === radius()">{{ 'nearby.km' | t: { km: km } }}</option>
+        <select id="radius" (change)="radius.set($any($event.target).value)">
+          @for (r of radiusOptions; track r) {
+            <option [value]="r" [selected]="r === radius()">{{ r === 'over' ? ('nearby.kmOver' | t: { km: nearbyKm }) : ('nearby.km' | t: { km: r }) }}</option>
           }
         </select>
       </div>
-      <fieldset>
-        <legend class="field__label">{{ 'nearby.type' | t }}</legend>
-        <ul class="chip-group">
-          <li><button type="button" class="chip" [attr.aria-pressed]="type() === null" (click)="type.set(null)">{{ 'nearby.when.all' | t }}</button></li>
-          @for (t of types; track t) {
-            <li><button type="button" class="chip" [attr.aria-pressed]="type() === t" (click)="type.set(t)">{{ 'type.' + t | t }}</button></li>
-          }
-        </ul>
-      </fieldset>
-      <fieldset>
-        <legend class="field__label">{{ 'nearby.when' | t }}</legend>
-        <ul class="chip-group">
+      <div class="field">
+        <label class="field__label" for="when">{{ 'nearby.when' | t }}</label>
+        <select id="when" (change)="when.set($any($event.target).value)">
           @for (w of whenOptions; track w) {
-            <li><button type="button" class="chip" [attr.aria-pressed]="when() === w" (click)="when.set(w)">{{ 'nearby.when.' + w | t }}</button></li>
+            <option [value]="w" [selected]="w === when()">{{ 'nearby.when.' + w | t }}</option>
           }
-        </ul>
-      </fieldset>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field__label" for="time">{{ 'nearby.time' | t }}</label>
+        <select id="time" (change)="time.set($any($event.target).value)">
+          @for (o of timeOptions; track o) {
+            <option [value]="o" [selected]="o === time()">{{ 'nearby.time.' + o | t }}</option>
+          }
+        </select>
+      </div>
     </div>
+    <fieldset>
+      <legend class="field__label">{{ 'nearby.type' | t }}</legend>
+      <ul class="chip-group">
+        <li><button type="button" class="chip" [attr.aria-pressed]="type() === null" (click)="type.set(null)">{{ 'nearby.when.all' | t }}</button></li>
+        @for (t of types; track t) {
+          <li><button type="button" class="chip" [attr.aria-pressed]="type() === t" (click)="type.set(t)">{{ 'type.' + t | t }}</button></li>
+        }
+      </ul>
+    </fieldset>
   </section>
 
   <p class="text-muted" aria-live="polite">

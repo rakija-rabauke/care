@@ -12,8 +12,9 @@ import {Support} from './support';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const TEAM_CONVERSATION = 'team';
-/** Largest radius of the filter on the page with the requests nearby */
-const MAX_RADIUS_KM = 5;
+/** Everything the backend offers, the page with the requests nearby filters it */
+const MAX_RADIUS_KM = 50;
+export const NEARBY_KM = 5;
 
 interface Stats {
   points: number;
@@ -132,6 +133,8 @@ export class Data {
   readonly openNearby = computed(() =>
     [...this.nearby()].sort((a, b) => Number(b.status === 'urgent') - Number(a.status === 'urgent')),
   );
+
+  readonly nearbyCount = computed(() => this.nearby().filter((r) => r.distanceKm <= NEARBY_KM).length);
 
   readonly unreadMessages = computed(() => this.conversations().reduce((sum, c) => sum + c.unread, 0));
 

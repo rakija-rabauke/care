@@ -54,7 +54,7 @@ export async function answerLoad(http: HttpTestingController, requests: HelpRequ
   if (role === 'relative') {
     http.expectOne('/api/cared-persons').flush([EVA, JOSEF]);
   } else {
-    http.expectOne('/api/nearby?radiusKm=5').flush(nearby);
+    http.expectOne('/api/nearby?radiusKm=50').flush(nearby);
     http.expectOne('/api/me/stats').flush({ points: 30, visits: { company: 2, escort: 1, everyday: 0 }, hours: 4.5 });
   }
   await settle();

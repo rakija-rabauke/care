@@ -87,4 +87,75 @@ describe('OfferDetail', () => {
     expect(text).not.toContain('Weit weg');
     expect(text).toContain('30 Punkte · 3 Besuche');
   });
+
+  describe('filter of the requests nearby', () => {
+    const offer = (id: number, title: string, day: string, hour: string, distanceKm: number) => ({
+      id, type: 'company', title, startsAt: `${day}T${hour}:00Z`, endsAt: `${day}T20:30:00Z`, forPerson: 'Eva',
+      district: 'Linz-Urfahr', distanceKm, lat: 48.31, lng: 14.285, createdAt: '2026-12-01T09:00:00Z', updatedAt: null,
+    });
+    const offers = [
+      offer(1, 'Frühstück', '2099-07-01', '09:59', 1),
+      offer(2, 'Mittagessen', '2099-07-01', '10:00', 1),
+      offer(3, 'Abendessen', '2099-07-01', '15:00', 1),
+      offer(4, 'Donnerstagabend', '2099-07-02', '15:00', 1),
+      offer(5, 'Fünf', '2099-07-01', '15:00', 5),
+      offer(6, 'Weit weg', '2099-07-01', '15:00', 12),
+    ];
+    const none = { mo: [], tu: [], we: [], th: [], fr: [], sa: [], su: [] };
+
+    const list = async (availability: object) => {
+      const f = TestBed.createComponent(Nearby);
+      await answerLoad(http, [], offers);
+      http.expectOne('/api/me/volunteer-profile').flush({ about: '', district: 'Linz', types: [], availability });
+      await settle();
+      const el = f.nativeElement as HTMLElement;
+      const titles = () => [...el.querySelectorAll('app-request-card h3')].map((h) => h.textContent!.trim());
+      const choose = async (id: string, value: string) => {
+        const select = el.querySelector<HTMLSelectElement>(`#${id}`)!;
+        select.value = value;
+        select.dispatchEvent(new Event('change'));
+        await settle();
+      };
+      const click = async (selector: string) => {
+        el.querySelector<HTMLElement>(selector)!.click();
+        await settle();
+      };
+      return { el, titles, choose, click };
+    };
+
+    it('filters by distance, also further away than 5 km', async () => {
+      const { titles, choose } = await list(none);
+      await choose('radius', '5');
+      expect(titles()).toHaveLength(5);
+      await choose('radius', 'over');
+      expect(titles()).toEqual(['Weit weg']);
+      expect(TestBed.inject(Data).nearbyCount()).toBe(5);
+    });
+
+    it('filters by the time of day of the start', async () => {
+      const { titles, choose } = await list(none);
+      await choose('time', 'morning');
+      expect(titles()).toEqual(['Frühstück']);
+      await choose('time', 'afternoon');
+      expect(titles()).toEqual(['Mittagessen']);
+      await choose('time', 'evening');
+      expect(titles()).toEqual(['Abendessen', 'Donnerstagabend']);
+    });
+
+    it('filters by the own availability and resets all filters', async () => {
+      const { el, titles, click } = await list({ ...none, we: ['evening'] });
+      expect(el.querySelector('.filter-head button')).toBeNull();
+      await click('[role="switch"]');
+      expect(titles()).toEqual(['Abendessen']);
+      await click('.filter-head button');
+      expect(titles()).toHaveLength(4);
+      expect(el.querySelector('.filter-head button')).toBeNull();
+    });
+
+    it('links to the profile without an availability', async () => {
+      const { el } = await list(none);
+      expect(el.querySelector('[role="switch"]')).toBeNull();
+      expect(el.querySelector('section a[href="/profile"]')).toBeTruthy();
+    });
+  });
 });

@@ -1,3 +1,5 @@
+import type { DayPart, Weekday } from './mock-data';
+
 export const toDate = (iso: string): Date => new Date(`${iso}T12:00:00`);
 
 export const toIso = (date: Date): string =>
@@ -23,6 +25,11 @@ export const dateShort = (iso: string, locale: string): string =>
 
 export const weekdayShort = (iso: string, locale: string): string =>
   new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(toDate(iso)).replace('.', '').slice(0, 2);
+
+const WEEKDAYS: Weekday[] = ['su', 'mo', 'tu', 'we', 'th', 'fr', 'sa'];
+export const weekdayOf = (iso: string): Weekday => WEEKDAYS[toDate(iso).getDay()];
+
+export const dayPartOf = (time: string): DayPart => (time < '12:00' ? 'morning' : time < '17:00' ? 'afternoon' : 'evening');
 
 export const nameList = (names: string[], locale: string): string =>
   new Intl.ListFormat(locale, { type: 'conjunction' }).format(names);

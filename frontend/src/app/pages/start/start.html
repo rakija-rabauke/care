@@ -51,7 +51,7 @@
         <div class="btn-row">
           @if (auth.approved()) {
             <a routerLink="/nearby" class="btn btn--primary">
-              <app-icon name="pin" />{{ 'start.nearby' | t: { count: data.openNearby().length } }}
+              <app-icon name="pin" />{{ 'start.nearby' | t: { count: data.nearbyCount() } }}
             </a>
           }
           <a routerLink="/activities" class="btn btn--secondary"><app-icon name="users" />{{ 'activity.title' | t }}</a>
