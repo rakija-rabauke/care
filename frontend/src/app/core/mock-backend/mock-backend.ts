@@ -1,122 +1,96 @@
-import { HttpErrorResponse, HttpEvent, HttpHandlerFn, HttpInterceptorFn, HttpParams, HttpRequest, HttpResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpEvent, HttpHandlerFn, HttpInterceptorFn, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, of, tap, throwError } from 'rxjs';
+import { Observable, map, of, throwError } from 'rxjs';
 import { ActivityInput } from '../activities';
 import { AdminUser } from '../admin';
-import { AuthUser } from '../auth';
+import { Auth, AuthUser } from '../auth';
 import { CertificateInput } from '../certificates';
 import { FaqInput } from '../faqs';
 import { TrainingInput } from '../trainings';
-import { FIRST_MOCK_ID, MockAccount, MockState, initialState } from './mock-state';
+import { MockAccount, MockState, initialState } from './mock-state';
 
 const STATE_KEY = 'care-mock-backend-2';
-const SESSION_KEY = 'care-mock-session';
 
 /** Addresses that only exist here until the backend has them */
-const MOCKED = /^\/api\/(faqs|trainings|activities|support|organisation|admin\/support|admin\/activities)(\/|$)/;
-
-interface Session {
-  userId: number;
-  /** Logged in with an example account, the real backend knows nothing about it */
-  example: boolean;
-}
+const MOCKED = /^\/api\/(faqs|trainings|activities|organisation|admin\/activities)(\/|$)/;
 
 class MockError {
   constructor(readonly status: number) {}
 }
 
 /**
- * Stand-in for functions the backend does not have yet: functions of organisations, support chat, FAQs,
- * training and activities. Nothing here is secure, everything stays in this browser: the data in localStorage
- * (shared by all tabs), the login of an example organisation in sessionStorage (one per tab).
- * Real accounts, including admins, use the real backend for registration, login, approval and blocking.
+ * Stand-in for functions the backend does not have yet: functions of organisations, FAQs, training
+ * and activities. Nothing here is secure, everything stays in this browser (localStorage, shared by all tabs).
+ * All accounts are in the real backend, which also does the login, approval, blocking and chats.
  *
  * When the backend offers these addresses (docs/backend-api.md), delete this folder and
  * remove `mockBackendInterceptor` from app.config.ts. Nothing else has to change.
  */
 @Injectable({ providedIn: 'root' })
 export class MockBackend {
-  private state = this.read<MockState>(STATE_KEY, 'localStorage') ?? initialState();
-  private session = this.read<Session>(SESSION_KEY, 'sessionStorage');
+  private readonly auth = inject(Auth);
+  private state = this.read() ?? initialState();
 
   handle(req: HttpRequest<unknown>, next: HttpHandlerFn): Observable<HttpEvent<unknown>> {
     // another tab may have changed the data
-    this.state = this.read<MockState>(STATE_KEY, 'localStorage') ?? this.state;
-    switch (req.url) {
-      case '/api/login':
-        return this.login(req, next);
-      case '/api/me':
-        return this.me(req, next);
-      case '/api/logout':
-        return this.logout(req, next);
-      case '/api/register':
-        return next(req);
-    }
+    this.state = this.read() ?? this.state;
+    if (req.url === '/api/me') return this.me(req, next);
     if (req.url.startsWith('/api/admin/users')) return this.users(req, next);
     return MOCKED.test(req.url) ? this.respond(req, () => this.route(req)) : next(req);
   }
 
   // ---------- accounts ----------
 
-  private login(req: HttpRequest<unknown>, next: HttpHandlerFn): Observable<HttpEvent<unknown>> {
-    const email = (req.body as HttpParams).get('email') ?? '';
-    const account = this.accountByEmail(email);
-    // Example accounts accept every password. All others need a real account.
-    if (account && this.isExample(account)) {
-      if (account.blocked) return this.respond(req, () => this.fail(423));
-      return this.respond(req, () => this.setSession({ userId: account.id, example: true }));
-    }
-    return next(req).pipe(tap((e) => e instanceof HttpResponse && this.setSession(null)));
-  }
-
   private me(req: HttpRequest<unknown>, next: HttpHandlerFn): Observable<HttpEvent<unknown>> {
-    if (this.session?.example) return this.respond(req, () => this.toUser(this.current()));
     return next(req).pipe(
       map((event) => {
-        if (!(event instanceof HttpResponse)) return event;
-        const user = event.body as AuthUser;
-        const known = this.state.accounts.find((a) => a.id === user.id);
-        const account = {
-          ...user,
-          blocked: false,
-          createdAt: known?.createdAt ?? new Date().toISOString(),
-        };
-        this.state.accounts = [...this.state.accounts.filter((a) => a.id !== user.id), account];
-        this.save();
-        this.setSession({ userId: user.id, example: false });
+        if (event instanceof HttpResponse) this.remember([{ ...(event.body as AuthUser), blocked: false }]);
         return event;
       }),
     );
   }
 
-  private logout(req: HttpRequest<unknown>, next: HttpHandlerFn): Observable<HttpEvent<unknown>> {
-    const example = this.session?.example;
-    if (!example) return next(req).pipe(tap((e) => e instanceof HttpResponse && this.setSession(null)));
-    this.setSession(null);
-    // also end a real session that may be left from before
-    return next(req).pipe(catchError(() => of(new HttpResponse({ status: 200 }))));
-  }
-
-  /** The list comes from the backend, the organisations from here */
+  /** Everything comes from the backend, only the certificates are added */
   private users(req: HttpRequest<unknown>, next: HttpHandlerFn): Observable<HttpEvent<unknown>> {
     const [id, action] = req.url.split('/').slice(4);
-    if (Number(id) >= FIRST_MOCK_ID) {
-      return this.respond(req, () => {
-        const account = this.account(Number(id));
-        if (action === 'approval') account.approved = true;
-        else account.blocked = req.method === 'PUT';
-      });
-    }
-    if (id) return next(req);
     return next(req).pipe(
       map((event) => {
         if (!(event instanceof HttpResponse)) return event;
-        const all = [...(event.body as AdminUser[]), ...this.state.accounts.filter((a) => a.id >= FIRST_MOCK_ID)]
-          .sort((a, b) => a.fullName.localeCompare(b.fullName))
-          .map((a) => ({ ...a, certificates: this.state.certificates.filter((c) => c.email === a.email) }));
-        return event.clone({ body: all });
+        if (id) {
+          const account = this.state.accounts.find((a) => a.id === Number(id));
+          if (account && action === 'approval') account.approved = true;
+          if (account && action === 'block') account.blocked = req.method === 'PUT';
+          this.save();
+          return event;
+        }
+        const users = event.body as AdminUser[];
+        this.remember(users);
+        return event.clone({
+          body: users.map((u) => ({ ...u, certificates: this.state.certificates.filter((c) => c.email === u.email) })),
+        });
       }),
     );
+  }
+
+  /**
+   * Activities and certificates need the accounts of the backend. The e-mail address decides who is who:
+   * the example data does not know the id in the database, and a new database gives new ids.
+   */
+  private remember(users: MockAccount[]): void {
+    const newIds = new Map<number, number>();
+    for (const u of users) {
+      const known = this.accountByEmail(u.email);
+      if (known) newIds.set(known.id, u.id);
+    }
+    for (const entry of [...this.state.activities, ...this.state.certificates]) {
+      entry.organisationId = newIds.get(entry.organisationId) ?? entry.organisationId;
+    }
+    const ids = new Set(users.map((u) => u.id));
+    this.state.accounts = [
+      ...this.state.accounts.filter((a) => !ids.has(a.id) && !newIds.has(a.id)),
+      ...users.map(({ id, email, role, fullName, approved, blocked }) => ({ id, email, role, fullName, approved, blocked })),
+    ];
+    this.save();
   }
 
   // ---------- mocked addresses ----------
@@ -134,8 +108,6 @@ export class MockBackend {
         return this.edit(req.method, this.state.trainings, path[0], { ...(req.body as TrainingInput), ...this.editedBy(me) });
       case 'activities':
         return this.upcomingActivities();
-      case 'support':
-        return this.support(req, me.id, false, path[0]);
       case 'organisation':
         return path[0] === 'certificates' ? this.certificates(req, me, path[1]) : this.ownActivities(req, me, path[1]);
       default:
@@ -143,52 +115,9 @@ export class MockBackend {
     }
   }
 
-  /** Users, approval and blocking are in the real backend, see MOCKED */
-  private admin(req: HttpRequest<unknown>, [area, id, action]: string[]): unknown {
+  private admin(req: HttpRequest<unknown>, [area, id]: string[]): unknown {
     if (area === 'activities') return this.edit('DELETE', this.state.activities, id);
-    if (area === 'support') {
-      return id ? this.support(req, this.account(Number(id)).id, true, action) : this.supportConversations();
-    }
     return this.fail(404);
-  }
-
-  /** Chat between one user and the team, seen from one of the two sides */
-  private support(req: HttpRequest<unknown>, userId: number, asTeam: boolean, action?: string): unknown {
-    const messages = this.state.messages.filter((m) => m.userId === userId);
-    if (req.method === 'GET') return messages;
-    if (action === 'read') {
-      for (const m of messages) if (m.fromTeam !== asTeam) m.read = true;
-      return null;
-    }
-    const message = {
-      id: this.state.nextId++,
-      userId,
-      fromTeam: asTeam,
-      text: (req.body as { text: string }).text,
-      sentAt: new Date().toISOString(),
-      read: false,
-    };
-    this.state.messages.push(message);
-    return message;
-  }
-
-  private supportConversations(): unknown {
-    return this.state.accounts
-      .flatMap((a) => {
-        const messages = this.state.messages.filter((m) => m.userId === a.id);
-        const last = messages.at(-1);
-        if (!last) return [];
-        return {
-          userId: a.id,
-          fullName: a.fullName,
-          role: a.role,
-          blocked: a.blocked,
-          lastText: last.text,
-          lastAt: last.sentAt,
-          unread: messages.filter((m) => !m.fromTeam && !m.read).length,
-        };
-      })
-      .sort((a, b) => b.lastAt.localeCompare(a.lastAt));
   }
 
   private upcomingActivities(): unknown {
@@ -198,7 +127,7 @@ export class MockBackend {
       .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
   }
 
-  private ownActivities(req: HttpRequest<unknown>, me: MockAccount, id?: string): unknown {
+  private ownActivities(req: HttpRequest<unknown>, me: AuthUser, id?: string): unknown {
     const own = this.state.activities.filter((a) => a.organisationId === me.id);
     if (req.method === 'GET') return own.sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start));
     if (id && !own.some((a) => a.id === Number(id))) this.fail(404);
@@ -206,7 +135,7 @@ export class MockBackend {
     return this.edit(req.method, this.state.activities, id, input);
   }
 
-  private certificates(req: HttpRequest<unknown>, me: MockAccount, id?: string): unknown {
+  private certificates(req: HttpRequest<unknown>, me: AuthUser, id?: string): unknown {
     const own = this.state.certificates.filter((c) => c.organisationId === me.id);
     if (req.method === 'GET') return own;
     if (req.method === 'DELETE') {
@@ -243,32 +172,16 @@ export class MockBackend {
 
   // ---------- helpers ----------
 
-  private editedBy(me: MockAccount): { updatedBy: string; updatedAt: string } {
+  private editedBy(me: AuthUser): { updatedBy: string; updatedAt: string } {
     return { updatedBy: me.fullName, updatedAt: new Date().toISOString() };
   }
 
-  /** Logged-in user. Somebody who was blocked in the meantime is logged out. */
-  private current(): MockAccount {
-    const account = this.state.accounts.find((a) => a.id === this.session?.userId);
-    if (account && !account.blocked) return account;
-    this.setSession(null);
-    return this.fail(401);
-  }
-
-  private account(id: number): MockAccount {
-    return this.state.accounts.find((a) => a.id === id) ?? this.fail(404);
+  private current(): AuthUser {
+    return this.auth.user() ?? this.fail(401);
   }
 
   private accountByEmail(email: string): MockAccount | undefined {
     return this.state.accounts.find((a) => a.email.toLowerCase() === email.trim().toLowerCase());
-  }
-
-  private isExample(account: MockAccount): boolean {
-    return account.id >= FIRST_MOCK_ID && account.role === 'organisation';
-  }
-
-  private toUser({ id, email, role, fullName, approved }: MockAccount): AuthUser {
-    return { id, email, role, fullName, approved };
   }
 
   private fail(status: number): never {
@@ -290,16 +203,6 @@ export class MockBackend {
     }
   }
 
-  private setSession(session: Session | null): void {
-    this.session = session;
-    try {
-      if (session) sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-      else sessionStorage.removeItem(SESSION_KEY);
-    } catch {
-      // storage not available: only until the next reload
-    }
-  }
-
   private save(): void {
     try {
       localStorage.setItem(STATE_KEY, JSON.stringify(this.state));
@@ -308,9 +211,9 @@ export class MockBackend {
     }
   }
 
-  private read<T>(key: string, storage: 'localStorage' | 'sessionStorage'): T | null {
+  private read(): MockState | null {
     try {
-      return JSON.parse(window[storage].getItem(key) ?? 'null') as T | null;
+      return JSON.parse(localStorage.getItem(STATE_KEY) ?? 'null') as MockState | null;
     } catch {
       return null;
     }

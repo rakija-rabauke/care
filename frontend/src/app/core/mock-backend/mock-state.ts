@@ -3,45 +3,30 @@ import { AdminUser } from '../admin';
 import { Certificate } from '../certificates';
 import { Faq } from '../faqs';
 import { toIso } from '../format';
-import { SupportMessage } from '../support';
 import { Training } from '../trainings';
 
 // Example data for the functions the backend does not have yet, see docs/backend-api.md
 
-export type MockAccount = Omit<AdminUser, 'certificates'>;
+export type MockAccount = Pick<AdminUser, 'id' | 'email' | 'role' | 'fullName' | 'approved' | 'blocked'>;
 
 export interface MockState {
   nextId: number;
+  /** Copies of accounts in the backend that were seen in this browser */
   accounts: MockAccount[];
   faqs: Faq[];
   trainings: Training[];
   activities: (Activity & { organisationId: number })[];
   certificates: (Certificate & { organisationId: number })[];
-  messages: (SupportMessage & { userId: number })[];
 }
 
-/** Accounts with a higher id only exist here */
-export const FIRST_MOCK_ID = 900000;
-/** Ids of the example accounts. */
+/** Replaced by the id from the backend as soon as it is known */
 const ORGANISATION = 900002;
-const NEW_ORGANISATION = 900003;
-const RELATIVE = 900005;
 
 const inDays = (days: number): string => {
   const date = new Date();
   date.setDate(date.getDate() + days);
   return toIso(date);
 };
-
-const account = (id: number, email: string, role: MockAccount['role'], fullName: string, approved = true): MockAccount => ({
-  id,
-  email,
-  role,
-  fullName,
-  approved,
-  blocked: false,
-  createdAt: '2026-12-01T09:00:00Z',
-});
 
 const FAQS: Faq[] = [
   {
@@ -119,9 +104,14 @@ const FAQS: Faq[] = [
 export const initialState = (): MockState => ({
   nextId: 910000,
   accounts: [
-    account(ORGANISATION, 'organisation@beispiel.at', 'organisation', 'Pflegedienst Beispiel'),
-    account(NEW_ORGANISATION, 'neu@beispiel.at', 'organisation', 'Neue Organisation', false),
-    account(RELATIVE, 'angehoerige@beispiel.at', 'relative', 'Anna Berger'),
+    {
+      id: ORGANISATION,
+      email: 'organisation@beispiel.at',
+      role: 'organisation',
+      fullName: 'Pflegedienst Beispiel',
+      approved: true,
+      blocked: false,
+    },
   ],
   faqs: structuredClone(FAQS),
   trainings: [
@@ -159,8 +149,5 @@ export const initialState = (): MockState => ({
       title: 'Demenz verstehen',
       completedOn: '2026-11-20',
     },
-  ],
-  messages: [
-    { id: 1, userId: RELATIVE, fromTeam: false, text: 'Guten Tag, kann ich auch zwei Personen eintragen?', sentAt: '2026-12-14T08:30:00Z', read: false },
   ],
 });

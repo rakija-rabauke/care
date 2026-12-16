@@ -41,6 +41,13 @@ public class DemoData implements ApplicationRunner {
         if (admin && users.findByEmail("admin@beispiel.at").isEmpty()) {
             accounts.create("admin@beispiel.at", password, Role.admin, "C.A.R.E. Team");
         }
+        if (users.findByEmail("organisation@beispiel.at").isEmpty()) {
+            accounts.create("organisation@beispiel.at", password, Role.organisation, "Pflegedienst Beispiel").approve();
+        }
+        // still waits for the approval
+        if (users.findByEmail("neu@beispiel.at").isEmpty()) {
+            accounts.create("neu@beispiel.at", password, Role.organisation, "Neue Organisation");
+        }
         if (messages.count() == 0) execute("demo-messages-ratings.sql");
     }
 

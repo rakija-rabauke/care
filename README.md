@@ -72,10 +72,12 @@ Created once on the first start, with example requests around that day. The pass
 | `isabella.m@beispiel.at`, `thomas.k@beispiel.at`, `sabine.r@beispiel.at` | checked volunteers |
 | `peter.w@beispiel.at` | relative without requests, cares for Rosa in Traun |
 | `lisa.h@beispiel.at`, `markus.b@beispiel.at` | checked volunteers in Traun without visits |
+| `organisation@beispiel.at` | approved care organisation |
+| `neu@beispiel.at` | care organisation that still waits for the approval |
 
 Use Peter, Lisa and Markus to start without example data: they only see the requests that Peter creates.
 
-`organisation@beispiel.at` only exists in the browser (mock backend) and accepts every password.
+The activities, certificates, FAQs and training of the organisations are still only saved in the browser (mock backend).
 
 For new dates, delete the local database with `docker compose down -v` and start again.
 

@@ -9,7 +9,7 @@ All backend functions for the whole frontend, compared with the backend as of De
 
 | Area | Backend | Frontend now |
 |---|---|---|
-| [Register, login, logout, own account](#roles-and-accounts) | exists | real backend, mock only for the example organisations |
+| [Register, login, logout, own account](#roles-and-accounts) | exists | real backend |
 | [Profile and notifications](#profile-and-notifications) | change / new | partly empty, settings only in the browser |
 | [Cared persons](#cared-persons) | exists | real backend |
 | [Requests and visits](#requests-and-visits) | exists | real backend |
@@ -19,13 +19,13 @@ All backend functions for the whole frontend, compared with the backend as of De
 | [Points and badges](#points-and-badges-volunteer) | exists | real backend |
 | [Messages between users](#messages-between-users) | exists | real backend |
 | [Contact form](#contact-form) | new | nothing is sent |
-| [Admin](#admin-admin) | exists (without deleting activities) | real backend; the mock adds its example organisations and still deletes activities |
-| [Support chat](#support-chat) | new | mock backend |
+| [Admin](#admin-admin) | exists (without deleting activities) | real backend; the mock adds certificates and still deletes activities |
+| [Support chat](#support-chat) | exists | real backend |
 | [FAQs and training](#faqs-and-training) | new | mock backend |
 | [Group activities](#group-activities) | new | mock backend |
 | [Training certificates](#training-certificates) | new | mock backend |
 
-**Mock backend:** the frontend already sends these requests, and `src/app/core/mock-backend/` answers them in the browser. When the backend has them, delete that folder and remove `mockBackendInterceptor` from `src/app/app.config.ts`. Pages and services stay as they are. This also works step by step: take single areas out of `MOCKED` in `mock-backend.ts`. Accounts, approval and blocking already use the real backend; the mock still has example organisations (`organisation@beispiel.at`), which only exist in the browser.
+**Mock backend:** the frontend already sends these requests, and `src/app/core/mock-backend/` answers them in the browser. When the backend has them, delete that folder and remove `mockBackendInterceptor` from `src/app/app.config.ts`. Pages and services stay as they are. This also works step by step: take single areas out of `MOCKED` in `mock-backend.ts`. All accounts, approval, blocking and chats already use the real backend. The mock only keeps copies of the accounts it has seen, to connect them with activities and certificates.
 
 ## Conventions
 
@@ -281,11 +281,11 @@ One conversation per user, for `relative`, `volunteer` and `organisation`. Organ
 | Request | Who | Body | Answer |
 |---|---|---|---|
 | `GET /api/support` | user | | `[Message]`, oldest first |
-| `POST /api/support` | user | `{text}` (max. 4000) | `Message` |
+| `POST /api/support` | user | `{text}` (max. 4000) | `201` with `Message` |
 | `POST /api/support/read` | user | | empty; marks messages from the team as read |
 | `GET /api/admin/support` | `admin` | | `[{userId, fullName, role, blocked, lastText, lastAt, unread}]`, newest first |
-| `GET /api/admin/support/{userId}` | `admin` | | `[Message]`, oldest first; `404` if the user has no chat |
-| `POST /api/admin/support/{userId}` | `admin` | `{text}` | `Message` |
+| `GET /api/admin/support/{userId}` | `admin` | | `[Message]`, oldest first, empty before the first message; `404` if the user does not exist or the role has no chat |
+| `POST /api/admin/support/{userId}` | `admin` | `{text}` (max. 4000) | `201` with `Message` |
 | `POST /api/admin/support/{userId}/read` | `admin` | | empty; marks messages from the user as read |
 
 ## FAQs and training
